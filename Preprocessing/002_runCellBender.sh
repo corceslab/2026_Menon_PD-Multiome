@@ -1,3 +1,6 @@
+# Script to run cellbender for ambient RNA removal and cell calling
+# Updated Jan 2026
+
 #!/bin/bash           # the shell language when run outside of the job scheduler
 #                     # lines starting with #$ is an instruction to the job scheduler
 #$ -S /bin/bash       # the shell language when run via the job scheduler [IMPORTANT]

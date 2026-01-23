@@ -1,3 +1,6 @@
+# Script to run cellranger on 10X multiome fastq files for alignment and processing
+# Updated Jan 2026
+
 #!/bin/bash
 # Specify name to be used to identify this run
 #$ -N runCellRanger

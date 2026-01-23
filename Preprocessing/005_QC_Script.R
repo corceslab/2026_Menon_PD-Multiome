@@ -1,3 +1,6 @@
+# Script that combines demuxlet results from the ATAC and GEX modality, creates Arrow files for ArchR, and BPCells matrices for Seurat downstream use
+# Updated Jan 2026
+
 options(scipen=999)
 library(ArchR)
 library(Seurat)
@@ -150,7 +153,6 @@ subProj <- subsetArchRProject(proj1, cells = barcodes, force = T, outputDirector
 ## Adds doublets to each arrow file 
 
 
-
 ## Create BPCells Matrices
 # Write the matrix to a directory
 
@@ -165,7 +167,7 @@ write_matrix_dir(
   dir = 'Combined_Counts_BP', overwrite = T)
 data_combined <- data
 
-for(i in 197:length(samples)){
+for(i in length(samples)){
   print(i)
   data <- open_matrix_10x_hdf5(
     path = paste0(home_dir, "Cellranger_Final/Outputs_All/", samples[i], "/outs/filtered_feature_bc_matrix.h5")
@@ -178,91 +180,8 @@ for(i in 197:length(samples)){
     dir = 'Combined_Counts_BP', overwrite = T)
 }
 
-i <- 197
-data <- open_matrix_10x_hdf5(
-path = paste0(home_dir, "Cellranger_Final/Outputs_All/", samples[i], "/outs/filtered_feature_bc_matrix.h5")
-)
-data <- Azimuth:::ConvertEnsembleToSymbol(mat = data, species = "human")
-colnames(data) <- paste0(samples[i], "#", colnames(data))
-data_combined_2 <- data
 
-for(i in 345:length(samples)){
-  print(i)
-  data <- open_matrix_10x_hdf5(
-    path = paste0(home_dir, "Cellranger_Final/Outputs_All/", samples[i], "/outs/filtered_feature_bc_matrix.h5")
-  )
-  data <- Azimuth:::ConvertEnsembleToSymbol(mat = data, species = "human")
-  colnames(data) <- paste0(samples[i], "#", colnames(data))
-  data_combined_2 <- cbind(data, data_combined_2)
-  write_matrix_dir(
-    mat = data_combined_2,
-    dir = 'Combined_Counts_BP_197', overwrite = T)
-}
-
-i <- 346
-data <- open_matrix_10x_hdf5(
-  path = paste0(home_dir, "Cellranger_Final/Outputs_All/", samples[i], "/outs/filtered_feature_bc_matrix.h5")
-)
-data <- Azimuth:::ConvertEnsembleToSymbol(mat = data, species = "human")
-colnames(data) <- paste0(samples[i], "#", colnames(data))
-data_combined_3 <- data
-
-for(i in 347:length(samples)){
-  print(i)
-  data <- open_matrix_10x_hdf5(
-    path = paste0(home_dir, "Cellranger_Final/Outputs_All/", samples[i], "/outs/filtered_feature_bc_matrix.h5")
-  )
-  data <- Azimuth:::ConvertEnsembleToSymbol(mat = data, species = "human")
-  colnames(data) <- paste0(samples[i], "#", colnames(data))
-  data_combined_3 <- cbind(data, data_combined_3)
-  write_matrix_dir(
-    mat = data_combined_3,
-    dir = 'Combined_Counts_BP_346', overwrite = T)
-}
-
-i <- 437
-data <- open_matrix_10x_hdf5(
-  path = paste0(home_dir, "Cellranger_Final/Outputs_All/", samples[i], "/outs/filtered_feature_bc_matrix.h5")
-)
-data <- Azimuth:::ConvertEnsembleToSymbol(mat = data, species = "human")
-colnames(data) <- paste0(samples[i], "#", colnames(data))
-data_combined_4 <- data
-
-for(i in 438:length(samples)){
-  print(i)
-  data <- open_matrix_10x_hdf5(
-    path = paste0(home_dir, "Cellranger_Final/Outputs_All/", samples[i], "/outs/filtered_feature_bc_matrix.h5")
-  )
-  data <- Azimuth:::ConvertEnsembleToSymbol(mat = data, species = "human")
-  colnames(data) <- paste0(samples[i], "#", colnames(data))
-  data_combined_4 <- cbind(data, data_combined_4)
-  write_matrix_dir(
-    mat = data_combined_4,
-    dir = 'Combined_Counts_BP_437', overwrite = T)
-}
-
-i <- 524
-data <- open_matrix_10x_hdf5(
-  path = paste0(home_dir, "Cellranger_Final/Outputs_All/", samples[i], "/outs/filtered_feature_bc_matrix.h5")
-)
-data <- Azimuth:::ConvertEnsembleToSymbol(mat = data, species = "human")
-colnames(data) <- paste0(samples[i], "#", colnames(data))
-data_combined_5 <- data
-
-for(i in 525:length(samples)){
-  print(i)
-  data <- open_matrix_10x_hdf5(
-    path = paste0(home_dir, "Cellranger_Final/Outputs_All/", samples[i], "/outs/filtered_feature_bc_matrix.h5")
-  )
-  data <- Azimuth:::ConvertEnsembleToSymbol(mat = data, species = "human")
-  colnames(data) <- paste0(samples[i], "#", colnames(data))
-  data_combined_5 <- cbind(data, data_combined_5)
-  write_matrix_dir(
-    mat = data_combined_5,
-    dir = 'Combined_Counts_BP_524', overwrite = T)
-}
-
-data_all <- cbind(data_combined, data_combined_2, data_combined_3, data_combined_4, data_combined_5)
+data_all <- cbind(data_combined)
 write_matrix_dir(
 mat = data_all,
 dir = 'Combined_Counts_BP_all', overwrite = T)
@@ -328,35 +247,164 @@ SaveSeuratRds(
   object = brain2,
   file = "brain2.Rds")
 
-cells_loaded <- LoadSeuratRds("my/path/obj.Rds")
-identical(as(cells_loaded[["RNA"]]$counts, "dgCMatrix"), as(cells_loaded[["RNA"]]$data, "dgCMatrix"))
-# also returns FALSE as expected
 
 
 
 
-## ADD THE BASIC CELL TYPE QC, module score
+library(ArchR)
+library(Seurat)
+library(BPCells)
 
-cell_types <- c("Micro", "Endo", "Astro", "Oligo", "OPC", "Neuron")
-cell_types_re <- c("Neuron")
+i = 1
+home_dir <- "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/Cellbender_Seurat/"
+samples <- list.files(path = home_dir)
+samples <- gsub("_output_filtered_seurat.h5", "", samples)
 
-for(i in cell_types_re){
-  output_dir <- paste0(i, "_ATAC")
-  bar_cells <- paste0(i, "_basicCells.txt")
-  cell_names <- read.csv(bar_cells, sep = '\t', header = F)
-  proj <- proj1[proj1$cellNames %in% cell_names$V1]
-  df <- data.frame(table(proj$Sample))
-  exc <- c(as.vector(data.table(df[df$Freq < 20,]$Var1)$V1))
-  proj <- proj[proj$Sample %ni% exc]
-  proj <- subsetArchRProject(proj1, cells = getCellNames(proj), outputDirectory = output_dir, force = T)
-  proj <- addIterativeLSI(proj, name = "LSI_Sub", sampleCellsFinal = 200000, projectCellsPre = T)
-  proj <- addClusters(proj, name = "Clusters_Sub", reducedDims = "LSI_Sub", sampleCells = 100000)
-  proj <- addUMAP(proj, name = "UMAP_Sub", reducedDims = "LSI_Sub")
-  saveArchRProject(proj, outputDirectory = output_dir)
+data <- open_matrix_10x_hdf5(
+  path = paste0(home_dir, samples[i], "_output_filtered_seurat.h5")
+)
+data <- Azimuth:::ConvertEnsembleToSymbol(mat = data, species = "human")
+colnames(data) <- paste0(samples[i], "#", colnames(data))
+cols <- colnames(data)
+cols <- unique(str_split(cols, "#", simplify = T)[,1])
+if (cols != samples[i]){
+  print("NOT WORKING")
+  print(samples[i])
+}
+data_combined <- data
+
+cols <- colnames(data_combined)
+cols <- unique(str_split(cols, "#", simplify = T)[,1])
+if (cols != samples[i]){
+  print("NOT WORKING AT COMBINED")
+  print(samples[i])
+}
+
+for(i in 2:length(samples)){
+  print(i)
+  data <- open_matrix_10x_hdf5(
+    path = paste0(home_dir, samples[i], "_output_filtered_seurat.h5")
+  )
+  r <- NULL
+  attempt <- 1
+  while( is.null(r) && attempt <= 45 ) {
+    attempt <- attempt + 1
+    try(
+      r <- Azimuth:::ConvertEnsembleToSymbol(mat = data, species = "human")
+    )
+  }
+  data <- r
+  colnames(data) <- paste0(samples[i], "#", colnames(data))
+  data_combined <- cbind(data, data_combined)
 }
 
 
+brain4 <- CreateSeuratObject(counts = data_combined)
 
+merged_seurat <- brain4
+merged_seurat$log10GenesPerUMI <- log10(merged_seurat$nFeature_RNA) / log10(merged_seurat$nCount_RNA)
+merged_seurat$mitoRatio <- PercentageFeatureSet(object = merged_seurat, pattern = "^MT-")
+merged_seurat$mitoRatio <- merged_seurat@meta.data$mitoRatio / 100
+metadata <- merged_seurat@meta.data
+metadata$cells <- rownames(metadata)
+
+# Rename columns
+metadata <- metadata %>%
+  dplyr::rename(seq_folder = orig.ident,
+                nUMI = nCount_RNA,
+                nGene = nFeature_RNA)
+metadata %>% 
+  ggplot(aes(x=nUMI)) + 
+  geom_density(alpha = 0.2) + 
+  scale_x_log10() + 
+  theme_classic() +
+  ylab("Cell density")
+
+metadata %>% 
+  ggplot(aes(x=mitoRatio)) + 
+  geom_density(alpha = 0.2) + 
+  scale_x_log10() + 
+  theme_classic() +
+  geom_vline(xintercept = 0.2)
+
+metadata %>% 
+  ggplot(aes(x=nUMI, y=nGene, color=mitoRatio)) + 
+  geom_point() + 
+  scale_colour_gradient(low = "gray90", high = "black") +
+  stat_smooth(method=lm) +
+  scale_x_log10() + 
+  scale_y_log10() + 
+  theme_classic() +
+  geom_vline(xintercept = 500) +
+  geom_hline(yintercept = 250)
+
+
+## Quality Control
+# Features > 100
+# Mito % < 10
+
+atac_doublets <- read.csv("ATAC_doublets_fromArchR.txt", header = F)
+dt <- read.csv("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/barcodes_singlets_demuxlet.txt", sep = ' ', header = T)
+
+# SCDS Singlets
+
+samples <- list.files(path = "QC/scds_filtered/")
+sample_files <- paste0("QC/scds_filtered/", samples, "/scds_doublets_singlets.tsv")
+singlet_stats <- data.frame()
+for(i in 1:length(sample_files)){
+  f <- read.csv(sample_files[i], header = T, sep = '\t')
+  f <- f[f$scds_DropletType == "doublet",]
+  f$Barcode <- paste0(samples[i], "#", f$Barcode)
+  singlet_stats <- rbind(singlet_stats,f)
+}
+
+
+metadata_filt <- metadata[metadata$cells %ni% atac_doublets$V1,]
+metadata_filt <- metadata_filt[metadata_filt$cells %ni% singlet_stats$Barcode,]
+metadata_filt <- metadata_filt[metadata_filt$nGene > 100 & metadata_filt$mitoRatio < 0.1,]
+metadata_filt <- metadata_filt[metadata_filt$cells %in% dt$Uniq_Barcode,]
+
+filtered_seurat <- subset(x = merged_seurat, cells = metadata_filt$cells)
+
+metadata_toadd <- dt[, c("ID", "REGION")]
+rownames(metadata_toadd) <- dt$Uniq_Barcode
+metadata_toadd <- metadata_toadd[colnames(filtered_seurat),]
+
+filtered_seurat <- AddMetaData(filtered_seurat, metadata = metadata_toadd)
+filtered_seurat <- NormalizeData(filtered_seurat)
+filtered_seurat <- FindVariableFeatures(filtered_seurat)
+filtered_seurat <- SketchData(
+  object = filtered_seurat,
+  ncells = 50000,
+  method = "LeverageScore",
+  sketched.assay = "sketch"
+)
+DefaultAssay(filtered_seurat) <- "sketch"
+
+ref_symbol <- readRDS("/gladstone/corces/lab/users/smenon/PD_Multiome_2022_R_objects/ref_symbol.RDS")
+anchors <- FindTransferAnchors(reference = ref_symbol, query = filtred_seurat,  dims = 1:30, k.filter=NA)
+predictions <- TransferData(anchorset = anchors, refdata = ref_symbol$Subclass, dims = 1:30)
+filtered_seurat <- AddMetaData(filtered_seurat, predictions)
+
+
+filtered_seurat <- ProjectData(
+  object = obj,
+  assay = "RNA",
+  full.reduction = "pca.full",
+  sketched.assay = "sketch",
+  sketched.reduction = "pca",
+  umap.model = "umap",
+  dims = 1:50,
+  refdata = list(cluster_full = "seurat_clusters")
+)
+
+
+DefaultAssay(obj) <- "sketch"
+filtered_seurat <- FindVariableFeatures(filtered_seurat)
+filtered_seurat <- ScaleData(filtered_seurat)
+filtered_seurat <- RunPCA(filtered_seurat)
+filtered_seurat <- FindNeighbors(filtered_seurat, dims = 1:50)
+filtered_seurat <- FindClusters(filtered_seurat, resolution = 2)
 
 
 
