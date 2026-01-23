@@ -87,9 +87,9 @@ In this analysis we used Tier [2] GP2 Release [8] data ([10.5281/zenodo.13755496
 │   └── 005_Fig3_rs33_allelicimbalance.R
 ├── README.md
 └── RVAT
-    ├── mirrored_lollipop.r
     ├── 001_runSKAT_gnomad_gene.R
-    └── skat_peak_gnomad_maf.sh
+    ├── 002_skat_peak_gnomad_maf.sh
+    └── 003_mirrored_lollipop.R
 </pre>
 
 
