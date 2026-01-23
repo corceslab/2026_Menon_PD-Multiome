@@ -36,24 +36,62 @@ In this analysis we used Tier [2] GP2 Release [8] data ([10.5281/zenodo.13755496
 ## Repository Orientation
 - The `analysis/` directory includes all analyses discussed in the manuscript.
 
-<pre> THIS_REPO/ 
-  ├── analyses/ 
-  |     ├── 00_notebook.ipynb
-  |     └── 01_notebook.ipynb
-  ├── figures/
-  |     └── 00_figure.png
-  ├── tables/
-  |     └── 00_table.csv
-  ├── LICENSE
-  └── README.md 
+<pre> 
+├── ChromatinAccessibility
+│   ├── 001_mapPeaks2genes.R
+│   ├── 002_CorcesLab_ATAC_bamToFragsPeaksBW.R
+│   ├── 003_Fig2_DARs.R
+│   ├── 004_Fig4_EG_QC.R
+│   ├── 005_BiasModel_Train.sh
+│   ├── 006_TF_Train.sh
+│   ├── 007_Fig4_RareVariant_Permutation.R
+│   ├── 008_ Fig4_ML_Variant.R
+│   └── 009_Fig4_plotModel.R
+├── FigurePlotting
+│   ├── 001_Colors_Mapping.R
+│   └── 002_plotting_helper_corces.R
+├── GeneExpression
+│   ├── 001_Fig2_DEGs.R
+│   ├── 002_trajectory_analysis.R
+│   ├── 003_trajectory_analysis_peaks.R
+│   └── 004_Fig2_DEGs_Trajectory_Pathways.R
+├── MicroC
+│   ├── 001_run_align.sh
+│   ├── 002_combine.sh
+│   ├── 003_qc_script.sh
+│   └── 004_run_cooler.sh
+├── Preprocessing
+│   ├── 001_runCellRanger.sh
+│   ├── 002_runCellBender.sh
+│   ├── 003_runSCDS.sh
+│   ├── 004_runDemuxlet.sh
+│   ├── 005_QC_Script.R
+│   ├── 006_Preprocess_Data_forIGVF.R
+│   └── complete_sample.txt
+├── QC_CelltypeAnnotation
+│   ├── 001_Fig1_Sex_Age.R
+│   ├── 002_Fig1_UMAPs.R
+│   ├── 003_Fig1_QC.R
+│   ├── 004_Fig2_RegionHeatmap.R
+│   ├── 005_Fig1_markerGeneHeatmap.R
+│   ├── 006_Fig2_PropChanges.R
+│   ├── 007_Fig2_OligoModules.R
+│   ├── 008_Fig1_CellTypeComposition.R
+│   ├── 009_Fig1_DopaSubcluster.R
+│   └── 010_Fig1_RegionalSubclustering.R
+├── QTLs
+│   ├── 001_rasqual_process.R
+│   ├── 002_runRasqual.sh
+│   ├── 003_runTensoqtl_sge.sh
+│   ├── 004_Fig3_eQTL.R
+│   └── 005_Fig3_rs33_allelicimbalance.R
+├── README.md
+└── RVAT
+    ├── mirrored_lollipop.r
+    ├── 001_runSKAT_gnomad_gene.R
+    └── skat_peak_gnomad_maf.sh
 </pre>
 
-## Analysis Notebooks
-### Languages: Python, bash, and R
-| Directory | Notebooks   | Description | 
-|-----------|----------------|--------|
-|`analyses/`| `00_notebook.ipynb`         | Analysis description|
-|`analyses/`| `01_notebook.ipynb`         | Analysis description|
 
 
 ## Software
