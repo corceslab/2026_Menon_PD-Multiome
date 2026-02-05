@@ -1,3 +1,6 @@
+# Script to run RASQUAL on SGE server
+# Updated Jan 2026
+
 #!/bin/bash
 #$ -S /bin/bash
 #$ -cwd

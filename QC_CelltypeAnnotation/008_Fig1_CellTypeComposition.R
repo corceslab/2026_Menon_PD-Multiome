@@ -1,3 +1,6 @@
+# Script for analyzing cell type composition 
+# Updated Jan 2026
+
 library(ggrastr)
 library(BuenColors)
 library(ArchR)

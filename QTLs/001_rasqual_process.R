@@ -1,3 +1,6 @@
+# Script used to preprocess data for RASQUAL analysis for caQTL calling 
+# Updated Jan 2026
+
 options(scipen = 100)
 library(data.table)
 library(readr)

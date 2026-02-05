@@ -1,3 +1,6 @@
+# Script for Fig3 QTL plotting statistics
+# Updated Jan 2026
+
 library(data.table)
 library(qvalue)
 library(ArchR)

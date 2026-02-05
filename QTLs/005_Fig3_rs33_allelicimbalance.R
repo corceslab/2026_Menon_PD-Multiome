@@ -1,3 +1,6 @@
+# rs33 allelilc imbalance script and plotting
+# Updated Jan 2026
+
 library(data.table)
 
 celltypes <- c("Microglia", "Astrocyte", "Oligo", "Granule")

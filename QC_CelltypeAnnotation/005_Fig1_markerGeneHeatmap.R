@@ -1,3 +1,6 @@
+# Script for marker gene heatmap for Figure 1
+# Updated Jan 2026
+
 library(tidyverse)
 library(pheatmap)
 library(scales)

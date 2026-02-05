@@ -1,3 +1,6 @@
+# Script used to run SKATO analysis for peak based variant grouping 
+# Updated Jan 2026 
+
 #!/bin/bash
 #$ -N skato_peak_analysis
 #$ -cwd

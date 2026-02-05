@@ -1,3 +1,6 @@
+# Script to plot region based subclustering results
+# Updated Jan 2026
+
 library(data.table)
 
 # list all directories that start with "task_"

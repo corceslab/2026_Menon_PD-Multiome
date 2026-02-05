@@ -1,3 +1,6 @@
+# Script to run TensorQTL on SGE server across cell types
+# Updated Jan 2026
+
 #!/bin/bash
 #$ -S /bin/bash
 #$ -N tensorQTL_job

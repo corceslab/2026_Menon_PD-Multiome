@@ -1,3 +1,6 @@
+# Script for regional subclustering across cell types
+# Updated Jan 2026
+
 library(ggrastr)
 library(BuenColors)
 library(ArchR)

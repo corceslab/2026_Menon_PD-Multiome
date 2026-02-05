@@ -1,3 +1,6 @@
+# Plots single cell QC statistics
+# Updated Jan 2026
+
 library(ArchR)
 library(Seurat)
 

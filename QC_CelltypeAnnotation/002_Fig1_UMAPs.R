@@ -1,3 +1,6 @@
+# Script to plot UMAPs
+# Updated Jan 2026
+
 library(ggrastr)
 library(BuenColors)
 library(ArchR)

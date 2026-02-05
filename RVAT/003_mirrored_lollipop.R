@@ -1,3 +1,5 @@
+# Function to plot lollipop plots from RVAT results 
+# Updated Jan 2026 
 
 plot_gene_lollipop_from_files <- function(
     variants_path,

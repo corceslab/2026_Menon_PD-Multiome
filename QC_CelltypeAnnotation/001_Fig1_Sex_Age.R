@@ -1,3 +1,5 @@
+# Plotting QC statistics -- specificially about sex and age of the cohort
+# Updated Jan 2026
 
 setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/")
 source("plotting_helper_corces.R")

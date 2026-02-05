@@ -1,3 +1,6 @@
+# script for dopaminergic neuron subclustering
+# Updated Jan 2026
+
 library(ggrastr)
 library(BuenColors)
 library(ArchR)
