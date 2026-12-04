@@ -1,6 +1,13 @@
 # Script to map peaks to genes 
 # Updated Jan 2026
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(GenomicRanges)
 library(dplyr)
 library(data.table)
@@ -226,11 +233,11 @@ map_peaks_to_targets <- function(peaks_granges, abc_df, archr_p2g = NULL, max_di
 
 
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/Mapped_ABC/")
-celltypes <- list.files("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/GRanges/", pattern = ".rds")
-peak_base <- "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/GRanges/"
-abc_base <- "/gladstone/corces/lab/users/smenon/Public_Software/ABC-Enhancer-Gene-Prediction/results/"
-p2g1 <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/Mapped_ABC/peak2genes_nd.rds")
+setwd(paste0(PDM_FINAL, "/PeakSets/Mapped_ABC/"))
+celltypes <- list.files(paste0(PDM_FINAL, "/PeakSets/GRanges/"), pattern = ".rds")
+peak_base <- paste0(PDM_FINAL, "/PeakSets/GRanges/")
+abc_base <- paste0(SOFTWARE_DIR, "/ABC-Enhancer-Gene-Prediction/results/")
+p2g1 <- readRDS(paste0(PDM_FINAL, "/PeakSets/Mapped_ABC/peak2genes_nd.rds"))
 
 for(cell in celltypes){
   celln <- gsub("-reproduciblePeaks.gr.rds", "", cell)

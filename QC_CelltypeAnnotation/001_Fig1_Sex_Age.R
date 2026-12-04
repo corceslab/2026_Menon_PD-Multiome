@@ -1,12 +1,19 @@
 # Plotting QC statistics -- specificially about sex and age of the cohort
 # Updated Jan 2026
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/")
-source("plotting_helper_corces.R")
-source("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Colors_Mapping.R")
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
+setwd(paste0(PDM_FIG_DIR, "/"))
+source(file.path(PDM_REPO, "FigurePlotting", "002_plotting_helper_corces.R"))
+source(file.path(PDM_REPO, "FigurePlotting", "001_Colors_Mapping.R"))
 
 
-metadata <- read.csv("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Metadata/BANNER_PD_CohortMetadata.csv")
+metadata <- read.csv(paste0(PDM_FINAL, "/Metadata/BANNER_PD_CohortMetadata.csv"))
 metadata$Disease <- grepl("Parkinson's", metadata$neurological_dx)
 metadata$Disease <- gsub("TRUE", "PD", metadata$Disease)
 metadata$Disease <- gsub("FALSE", "nd",  metadata$Disease)

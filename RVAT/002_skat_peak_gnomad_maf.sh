@@ -13,6 +13,11 @@
 #$ -l mem_free=20G
 
 # Create logs directory if it doesn't exist
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+## Schedulers copy job scripts to a spool dir, so set PDM_REPO when submitting (qsub -v PDM_REPO=... / sbatch --export=ALL).
+PDM_REPO="${PDM_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+source "$PDM_REPO/config/paths.env"
+
 mkdir -p logs
 mkdir -p results
 
@@ -739,8 +744,8 @@ tryCatch({
     pvar_path = "__PATH_TO_PVAR__",
     fam_path = "__PATH_TO_FAM__",
     weights_path = "__PATH_TO_WEIGHTS__",
-    phenotype_path = "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/GP2/release8_13092024_clinical_data_master_key_release8_final_terra.csv",
-    pca_path = "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/GP2/plink2/ancestry_pcs.eigenvec",
+    phenotype_path = "${PDM_ROOT}/GP2/release8_13092024_clinical_data_master_key_release8_final_terra.csv",
+    pca_path = "${PDM_ROOT}/GP2/plink2/ancestry_pcs.eigenvec",
     maf_threshold = 0.01,
     weight_percentile = 0.975,
     freq_path = "__PATH_TO_FREQ__"
@@ -829,13 +834,13 @@ cat("Analysis for cell type __CELL__ completed successfully.\n")
 EOF
 
 # Now replace the placeholders with the actual values
-PEAK_BED_PATH="/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/Bed/${CELLT}_peak_set.bed"
-BED_PATH="/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/GP2/plink2/region_filtered_snps/${CELL}_peak_set/merged.bed"
-PVAR_PATH="/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/GP2/plink2/region_filtered_snps/${CELL}_peak_set/merged_pgen.pvar"
-BIM_PATH="/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/GP2/plink2/region_filtered_snps/${CELL}_peak_set/merged.bim"
-FAM_PATH="/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/GP2/plink2/region_filtered_snps/${CELL}_peak_set/merged.fam"
-WEIGHTS_PATH="/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/GP2/plink2/reformatted_snps/${CELL}_scored.tsv"
-FREQ_PATH="/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/GP2/plink2/annovar/gnomad_frequency.tsv"
+PEAK_BED_PATH="${PDM_FINAL}/PeakSets/Bed/${CELLT}_peak_set.bed"
+BED_PATH="${PDM_ROOT}/GP2/plink2/region_filtered_snps/${CELL}_peak_set/merged.bed"
+PVAR_PATH="${PDM_ROOT}/GP2/plink2/region_filtered_snps/${CELL}_peak_set/merged_pgen.pvar"
+BIM_PATH="${PDM_ROOT}/GP2/plink2/region_filtered_snps/${CELL}_peak_set/merged.bim"
+FAM_PATH="${PDM_ROOT}/GP2/plink2/region_filtered_snps/${CELL}_peak_set/merged.fam"
+WEIGHTS_PATH="${PDM_ROOT}/GP2/plink2/reformatted_snps/${CELL}_scored.tsv"
+FREQ_PATH="${PDM_ROOT}/GP2/plink2/annovar/gnomad_frequency.tsv"
 
 sed -e "s|__CELL__|${CELL}|g" \
     -e "s|__CELLT__|${CELLT}|g" \

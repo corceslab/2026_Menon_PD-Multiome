@@ -2,6 +2,13 @@
 # Updated Jan 2026
 
 # Load necessary libraries 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(data.table)
 library(future.apply)
 library(pbapply)
@@ -11,7 +18,7 @@ library(tidyverse)
 plan(multisession, workers = parallel::detectCores() - 32)
 
 # Use list.dirs with recursive=FALSE if you only need the immediate subdirectories
-tasks <- list.dirs("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/Pseudobulks_DE/covariate_permutation_results/", recursive = FALSE)
+tasks <- list.dirs(paste0(PDM_FINAL, "/GeneExpression/Pseudobulks_DE/covariate_permutation_results/"), recursive = FALSE)
 
 # Initialize empty data.table
 total <- data.table()
@@ -314,14 +321,14 @@ plot_celltype_bubble <- function(cell_pvals, threshold = 0.05) {
 
 
 
-total1 <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/Pseudobulks_DE/covariate_permutation_results/perm_df.rds")
+total1 <- readRDS(paste0(PDM_FINAL, "/GeneExpression/Pseudobulks_DE/covariate_permutation_results/perm_df.rds"))
 total1 <- total
 colnames(total1) <- gsub("perm_p_permutation_", "", colnames(total1))
 colnames(total1) <- gsub(".rds", "", colnames(total1))
 
 
-total1 <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/Pseudobulks_DE/covariate_permutation_results/perm_df.rds")
-de_results_with_covariates <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/Pseudobulks_DE/pc_de_results/de_results_with_covariates.rds")
+total1 <- readRDS(paste0(PDM_FINAL, "/GeneExpression/Pseudobulks_DE/covariate_permutation_results/perm_df.rds"))
+de_results_with_covariates <- readRDS(paste0(PDM_FINAL, "/GeneExpression/Pseudobulks_DE/pc_de_results/de_results_with_covariates.rds"))
 sig <- de_results_with_covariates[de_results_with_covariates$p_val_adj < 0.05,]
 observed_df <- data.frame(table(sig$cell_type))
 colnames(observed_df) <- c("cell_type", "nSigGenes")
@@ -370,7 +377,7 @@ p <- ggplot(plot_data, aes(x = observed, y = reorder(cell_type, observed))) +
 p <- p + coord_flip() +
   theme(axis.text.x = element_text(angle = 90, hjust = 1)) + themeCorcesPubs()
 
-ggsave("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure2/Cell_Type_DEG_permutation.pdf", p, width = 10)
+ggsave(paste0(PDM_FIG_DIR, "/Figure2/Cell_Type_DEG_permutation.pdf"), p, width = 10)
 
 
 degs <- de_results_with_covariates
@@ -447,12 +454,12 @@ ht <- Heatmap(
   cluster_rows = FALSE,
   cluster_columns = FALSE
 )
-pdf("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure2/Cell_Type_DEG_topGenes_heatmap_LFC_notclustered.pdf", width = 10, height = 10)
+pdf(paste0(PDM_FIG_DIR, "/Figure2/Cell_Type_DEG_topGenes_heatmap_LFC_notclustered.pdf"), width = 10, height = 10)
 draw(ht)
 dev.off()
 
 
-pc_covariate_correlations <- read_csv("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/Pseudobulks_DE/pc_de_results/pc_covariate_correlations.csv")
+pc_covariate_correlations <- read_csv(paste0(PDM_FINAL, "/GeneExpression/Pseudobulks_DE/pc_de_results/pc_covariate_correlations.csv"))
 pval_threshold <- 0.05
 
 sig_correlations <- pc_covariate_correlations %>%
@@ -461,7 +468,7 @@ sig_correlations <- pc_covariate_correlations %>%
     PC_cell = paste0(cell_type, "_", PC),
     abs_cor = abs(correlation)
   )
-summary_plot_file <- file.path("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure2/", "significant_pc_covariate_summary.pdf")
+summary_plot_file <- file.path(paste0(PDM_FIG_DIR, "/Figure2/"), "significant_pc_covariate_summary.pdf")
 pdf(summary_plot_file, width = 14, height = 10)
 p <- ggplot(sig_correlations, 
               aes(x = covariate, y = PC_cell, fill = correlation)) +
@@ -553,7 +560,7 @@ p1 <- ggplot() +
     legend.position = "none"
   )
 p1 <- p1 + themeCorcesPubs()
-summary_plot_file <- file.path("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure2/", "permutation_de_summary.pdf")
+summary_plot_file <- file.path(paste0(PDM_FIG_DIR, "/Figure2/"), "permutation_de_summary.pdf")
 pdf(summary_plot_file, width = 14, height = 10)
 print(p1)
 dev.off()

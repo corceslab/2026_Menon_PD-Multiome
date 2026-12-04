@@ -13,6 +13,11 @@
 #$ -tc 44
 #$ -r y               # if job crashes, it should be restarted
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+## Schedulers copy job scripts to a spool dir, so set PDM_REPO when submitting (qsub -v PDM_REPO=... / sbatch --export=ALL).
+PDM_REPO="${PDM_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+source "$PDM_REPO/config/paths.env"
+
 deactivate
 
 
@@ -32,7 +37,7 @@ FILE=${SAMPLE}_cellbender_filtered_v5.h5
 if [ ! -f $FILE ]
 then
     cellbender remove-background \
-    --input /gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/Outputs_All/${SAMPLE}/outs/raw_feature_bc_matrix.h5 \
+    --input ${PDM_ROOT}/Cellranger_Final/Outputs_All/${SAMPLE}/outs/raw_feature_bc_matrix.h5 \
     --output ${SAMPLE}_cellbender_v5.h5 \
     --exclude-feature-types Peaks --cuda  --fpr 0.01  --epochs 200 --expected-cells 40000 --total-droplets-included 100000 --learning-rate  0.000025
 else
@@ -41,7 +46,7 @@ fi
 
 
 cellbender remove-background \
-    --input /gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/Outputs_All/${SAMPLE}/outs/raw_feature_bc_matrix.h5 \
+    --input ${PDM_ROOT}/Cellranger_Final/Outputs_All/${SAMPLE}/outs/raw_feature_bc_matrix.h5 \
     --output ${SAMPLE}_cellbender_v6.h5 \
     --exclude-feature-types Peaks --cuda  --fpr 0.01  --epochs 200 --expected-cells 40000 --total-droplets-included 60000 --learning-rate  0.000025
 

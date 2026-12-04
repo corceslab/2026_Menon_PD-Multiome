@@ -1,4 +1,11 @@
 # Script to provide color scheme for figures
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(ggrastr)
 library(BuenColors)
 library(ArchR)
@@ -104,7 +111,7 @@ region_colors <- c(
   "All Regions Combined"= "#BEBEBE"
 )
 
-colors <- read.table("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/ColorPalette_RefCellTypes.txt", sep = "\t", header = F)
+colors <- read.table(paste0(PDM_FIG_DIR, "/ColorPalette_RefCellTypes.txt"), sep = "\t", header = F)
 cell_colors <- colors$V2
 cell_colors <- paste0("#", cell_colors)
 names(cell_colors) <- colors$V1

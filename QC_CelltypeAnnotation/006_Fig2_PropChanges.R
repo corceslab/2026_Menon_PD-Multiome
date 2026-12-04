@@ -2,7 +2,14 @@
 # Updated Jan 2026
 
 
-gex_anno_celltype <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/RNA_objects/gex_anno_celltype.rds")
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
+gex_anno_celltype <- readRDS(paste0(PDM_FINAL, "/GeneExpression/RNA_objects/gex_anno_celltype.rds"))
 
 gex_anno_celltype$stage <- mapLabels(gex_anno_celltype$ID, metadata$LB, metadata$BannerID)
 gex_anno_celltype$pmi <- mapLabels(gex_anno_celltype$ID, as.character(metadata$PMI), metadata$BannerID)
@@ -100,7 +107,7 @@ print(final_plot)
 final_plot <- final_plot + themeCorcesPubs()
 
 # 8. Save to file
-ggsave("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure2/nd_PD_CellTypeComposition.pdf", final_plot, width = 8, height = 5, dpi = 300)
+ggsave(paste0(PDM_FIG_DIR, "/Figure2/nd_PD_CellTypeComposition.pdf"), final_plot, width = 8, height = 5, dpi = 300)
 
 all_region_results <- data.frame()
 for(region in unique(gex_anno_celltype$REGION)){

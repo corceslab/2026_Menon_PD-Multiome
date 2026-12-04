@@ -2,15 +2,22 @@
 # Updated Jan 2026
 
 # Load required libraries
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(jsonlite)  # For JSON processing
 library(dplyr)     # For data manipulation
 library(tidyr)     # For data reshaping
 library(ggplot2)   # For plotting
 library(ggrepel)   # For non-overlapping text labels
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting")
+setwd(PDM_FIG_DIR)
 # Define base directory
-base_dir <- "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Models/"
+base_dir <- paste0(PDM_FINAL, "/Models/")
 
 # Cell types from your data
 cell_types <- c(
@@ -204,7 +211,7 @@ spc_pearsonr <- c()
 cell_types <- combined_data$cell_type
 for(i in cell_types){
   print(i)
-  file <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/ChromatinAccessibility/ModelTraining/chrombpnet_specific_eval/", i, "_specific_eval_metrics.json")
+  file <- paste0(PDM_MODEL_TRAINING, "/chrombpnet_specific_eval/", i, "_specific_eval_metrics.json")
   metrics <- fromJSON(file)
   pearsonr_specific <- c(metrics$counts_metrics$peaks$pearsonr)
   spc_pearsonr <- c(spc_pearsonr, pearsonr_specific)

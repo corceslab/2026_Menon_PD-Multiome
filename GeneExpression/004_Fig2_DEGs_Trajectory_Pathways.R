@@ -1,6 +1,13 @@
 # Script for pathway analysis for DEGs
 # Updated Jan 2026x
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 suppressPackageStartupMessages({
   library(enrichR)
   library(dplyr)
@@ -8,7 +15,7 @@ suppressPackageStartupMessages({
   library(tidyr)
 })
 
-de_results_with_covariates <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/Pseudobulks_DE/pc_de_results/de_results_with_covariates.rds")
+de_results_with_covariates <- readRDS(paste0(PDM_FINAL, "/GeneExpression/Pseudobulks_DE/pc_de_results/de_results_with_covariates.rds"))
 resp <- de_results_with_covariates[de_results_with_covariates$p_val_adj < 0.05,]
 
 
@@ -89,8 +96,8 @@ enrichr_results %>%
 
 
 ## Pathway Enrichment
-trajectory_patterns <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/Pseudobulks_DE/trajectory_patterns.rds")
-trajectory_de_results <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/Pseudobulks_DE/trajectory_de_results.rds")
+trajectory_patterns <- readRDS(paste0(PDM_FINAL, "/GeneExpression/Pseudobulks_DE/trajectory_patterns.rds"))
+trajectory_de_results <- readRDS(paste0(PDM_FINAL, "/GeneExpression/Pseudobulks_DE/trajectory_de_results.rds"))
 merged_df <- inner_join(
 trajectory_de_results,
 trajectory_patterns,

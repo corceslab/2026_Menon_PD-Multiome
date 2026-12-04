@@ -8,10 +8,15 @@
 #$ -r y               # if job crashes, it should be restarted
 #$ -cwd
 
-source_directory="/gladstone/corces/lab/users/smenon/Sequencing/MicroC_DeepSequence/"
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+## Schedulers copy job scripts to a spool dir, so set PDM_REPO when submitting (qsub -v PDM_REPO=... / sbatch --export=ALL).
+PDM_REPO="${PDM_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+source "$PDM_REPO/config/paths.env"
+
+source_directory="${LAB_DIR}/projects/Sequencing/MicroC_DeepSequence/"
 
 # Destination directory to store concatenated files
-destination_directory="/gladstone/corces/lab/users/smenon/240725_MicroC/Fastqs_CombinedLanes/"
+destination_directory="${MICROC_RUN_DIR}/Fastqs_CombinedLanes/"
 
 unique_identifiers=$(find "$source_directory" -type f -name "*_R1_001.fastq.gz" -printf "%f\n" | cut -d'_' -f1-3 | sort -u)
 

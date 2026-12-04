@@ -1,14 +1,21 @@
 # Script for oligodendrocyte modules
 # Updated Jan 2026
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(hdWGCNA)
 library(enrichR)
 
-source("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Colors_Mapping.R")
-source("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/plotting_helper_corces.R")
+source(file.path(PDM_REPO, "FigurePlotting", "001_Colors_Mapping.R"))
+source(file.path(PDM_REPO, "FigurePlotting", "002_plotting_helper_corces.R"))
 
 
-DMEs_pseudobulkOligo <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/hdWGCNA/hdWGCNA_objects/Pseudobulks/DMEs_pseudobulkOligo.rds")
-Oligopseudobulk_hdWGCNA_object <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/hdWGCNA/hdWGCNA_objects/Pseudobulks/Oligopseudobulk_hdWGCNA_object.rds")
+DMEs_pseudobulkOligo <- readRDS(paste0(PDM_ROOT, "/hdWGCNA/hdWGCNA_objects/Pseudobulks/DMEs_pseudobulkOligo.rds"))
+Oligopseudobulk_hdWGCNA_object <- readRDS(paste0(PDM_ROOT, "/hdWGCNA/hdWGCNA_objects/Pseudobulks/Oligopseudobulk_hdWGCNA_object.rds"))
 
 proj <- Oligopseudobulk_hdWGCNA_object
 
@@ -172,8 +179,7 @@ library(dplyr)
 regions <- c("CBL", "SN", "PUT", "MTG", "CING")
 
 oligo_gene_lists <- lapply(regions, function(region) {
-  df <- readRDS(paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/Pseudobulks_DE/region_pc_de/",
-                       region, "/de_results_with_covariates.rds"))
+  df <- readRDS(paste0(PDM_FINAL, "/GeneExpression/Pseudobulks_DE/region_pc_de/", region, "/de_results_with_covariates.rds"))
   df %>%
     filter(cell_type == "Oligo",
            p_val_adj < 0.05) %>%

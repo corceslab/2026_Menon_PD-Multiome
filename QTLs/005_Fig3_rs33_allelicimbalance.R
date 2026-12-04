@@ -1,6 +1,13 @@
 # rs33 allelilc imbalance script and plotting
 # Updated Jan 2026
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(data.table)
 
 celltypes <- c("Microglia", "Astrocyte", "Oligo", "Granule")
@@ -30,15 +37,16 @@ ggplot(all_df, aes(x = RefCount, y = AltCount)) +
   theme_minimal()
 
 
+# ---- shell step (run in bash, not R): source "$PDM_REPO/config/paths.env" first ----
 # Define paths
-REF=//gladstone/corces/lab/users/smenon/humandb/resources_broad_hg38_v0_Homo_sapiens_assembly38.fasta
+REF=${BROAD_HG38_FASTA}
 BED=snp.bed
 
 celltypes=("Microglia" "Astrocyte" "Oligo" "Granule")
 
 for CELL in "${celltypes[@]}"; do
-for SAMPLE in $(ls /gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/10X_SplitBams/WASP/Outputs/${CELL}/); do
-BAM="/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/10X_SplitBams/WASP/Outputs/${CELL}/${SAMPLE}/merge/${SAMPLE}_${CELL}.keep.merge.sort.bam"
+for SAMPLE in $(ls ${PDM_ROOT}/Curated_Final/10X_SplitBams/WASP/Outputs/${CELL}/); do
+BAM="${PDM_ROOT}/Curated_Final/10X_SplitBams/WASP/Outputs/${CELL}/${SAMPLE}/merge/${SAMPLE}_${CELL}.keep.merge.sort.bam"
 OUT="${CELL}_${SAMPLE}_rs72836333.readcount.txt"
 
 bam-readcount -f $REF -l $BED $BAM > $OUT
@@ -101,11 +109,12 @@ plot_df <- rbindlist(lapply(files, function(f) {
 
 plot_df$ID <- str_split(plot_df$Sample, "_", simplify = T)[,2]
 
+# ---- shell step (bash): source "$PDM_REPO/config/paths.env" first ----
 bcftools query \
 -r chr17:46192815 \
 -i 'ID="rs72836333"' \
 -f '[%SAMPLE\t%GT\n]' \
-/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/WGS/BANNER.PASS.vcf.gz > genotypes_rs72836333.txt
+${PDM_FINAL}/WGS/BANNER.PASS.vcf.gz > genotypes_rs72836333.txt
 
 hets <- read.table("het_samples.txt")
 

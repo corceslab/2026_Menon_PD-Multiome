@@ -5,6 +5,13 @@
 # Updated Jan 2026
 
 # Load required libraries
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(data.table)
 library(SKAT)
 library(GenomicRanges)
@@ -737,9 +744,9 @@ safe_write_csv <- function(data, filename, default_message = "No results") {
 
 # Main function to process a single cell type
 process_cell_type <- function(cell, 
-                              phenotype_path = "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/GP2/release8_13092024_clinical_data_master_key_release8_final_terra.csv",
-                              pca_path = "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/GP2/plink2/ancestry_pcs.eigenvec",
-                              base_dir = "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/") {
+                              phenotype_path = paste0(PDM_ROOT, "/GP2/release8_13092024_clinical_data_master_key_release8_final_terra.csv"),
+                              pca_path = paste0(PDM_ROOT, "/GP2/plink2/ancestry_pcs.eigenvec"),
+                              base_dir = paste0(PDM_ROOT, "/")) {
   
   cat("\n\n=============================================\n")
   cat("Processing cell type:", cell, "\n")
