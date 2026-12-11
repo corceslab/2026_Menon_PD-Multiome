@@ -1,3 +1,10 @@
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(Matrix)
 library(data.table)
 
@@ -225,7 +232,7 @@ for (i in seq_along(lines)) {
 
 
 ## Saving count matrices by donor sample
-gex_anno_celltype <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/RNA_objects/gex_anno_celltype.rds")
+gex_anno_celltype <- readRDS(paste0(PDM_FINAL, "/GeneExpression/RNA_objects/gex_anno_celltype.rds"))
 mat <- gex_anno_celltype@assays$RNA$counts
 outdir <- "merged_bySample_RNA"
 dir.create(outdir, showWarnings = FALSE)
@@ -237,7 +244,7 @@ for(i in unique(gex_anno_celltype$ID)){
 
 
 ## Saving count matrices by donor sample x region
-gex_anno_celltype <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/RNA_objects/gex_anno_celltype.rds")
+gex_anno_celltype <- readRDS(paste0(PDM_FINAL, "/GeneExpression/RNA_objects/gex_anno_celltype.rds"))
 mat <- gex_anno_celltype@assays$RNA$counts
 outdir <- "RNA_Matrix_Donor_Region"
 dir.create(outdir, showWarnings = FALSE)
@@ -318,7 +325,7 @@ for(i in unique(donor_metadata$ID)){
     write.table(dt, file = paste0("Cell_Metadata_Donor_Region/", i, "_", j, "_metadata.tsv"), row.names = F, col.names = T, quote = F, sep = '\t')
   }
 }
-proj1 <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds")
+proj1 <- readRDS(paste0(PDM_ROOT, "/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds"))
 
 for(i in unique(proj1$ID)){
   for(j in unique(proj1$REGION)){
@@ -328,7 +335,7 @@ for(i in unique(proj1$ID)){
 }
 
 ## Saving peak matrices
-proj <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds")
+proj <- readRDS(paste0(PDM_ROOT, "/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds"))
 donors <- unique(proj$ID)
 
 for(i in donors){

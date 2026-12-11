@@ -1,13 +1,20 @@
 # Script for Fig3 QTL plotting statistics
 # Updated Jan 2026
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(data.table)
 library(qvalue)
 library(ArchR)
-source("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Colors_Mapping.R")
-source("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/plotting_helper_corces.R")
+source(file.path(PDM_REPO, "FigurePlotting", "001_Colors_Mapping.R"))
+source(file.path(PDM_REPO, "FigurePlotting", "002_plotting_helper_corces.R"))
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/eQTLs")
+setwd(paste0(PDM_FINAL, "/QTLs/eQTLs"))
 celltypes <- read.table("celltypes_eqtl.txt")
 for(i in c(celltypes$V1, "Inhibitory")){
   pcs <- list.files(path = paste0(i), pattern = "tensorQTL.txt.cis_qtl.txt.gz", full.names = T)
@@ -54,9 +61,9 @@ sig <- c()
 ns <- c()
 nc <- c()
 nv <- c()
-gex_anno <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/GeneExpression_Objects/gex_anno3.rds")
+gex_anno <- readRDS(paste0(PDM_ROOT, "/Curated_Final/GeneExpression_Objects/gex_anno3.rds"))
 meta <- gex_anno@meta.data
-var <- read.table("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/WGS/Genotype/Ancestry_PCs/BANNER.PASS.ID.bim")
+var <- read.table(paste0(PDM_ROOT, "/WGS/Genotype/Ancestry_PCs/BANNER.PASS.ID.bim"))
 colnames(var) <- c("chr", "variant_id", "pm", "position", "ref", "alt")
 all_eqtls <- data.frame()
 
@@ -78,7 +85,7 @@ for(i in sig_res){
   if(cell == 'RORB-Neuron'){
     cellt <- "GABA"
   }
-  nsamples <- fread(paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/eQTLs/", cellt, "/10_", cellt, "_cov.tsv"))
+  nsamples <- fread(paste0(PDM_FINAL, "/QTLs/eQTLs/", cellt, "/10_", cellt, "_cov.tsv"))
   samples_inc <- colnames(nsamples)[-1]
   nsamples <- dim(nsamples)[2]-1
   ns <- c(nsamples,ns)
@@ -127,7 +134,7 @@ p1 <- ggplot(df, aes(x = pc, y = sig, color = celltype)) +
   )
 
 p1 <- p1 + themeCorcesPubs()
-pdf("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure3/eQTLs_PCs.pdf")
+pdf(paste0(PDM_FIG_DIR, "/Figure3/eQTLs_PCs.pdf"))
 p1
 dev.off()
 
@@ -152,12 +159,12 @@ p2 <- ggplot(df30, aes(x = log(nc), y = sig, size = ns, color = celltype)) +
   scale_color_manual(values = cell_colors) + 
   themeCorcesPubs()
 
-pdf("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure3/eQTLs_NumberCells.pdf")
+pdf(paste0(PDM_FIG_DIR, "/Figure3/eQTLs_NumberCells.pdf"))
 p2
 dev.off()
 
 colnames(df30) <- c("Cell Type", 'PC', 'Number of eGenes', 'Number of cells', 'Number of samples', 'Number of unique QTLs')
-write.table(df30, file = "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure3/eQTL_PC30.tsv", 
+write.table(df30, file = paste0(PDM_FIG_DIR, "/Figure3/eQTL_PC30.tsv"), 
             quote = F, col.names = T, row.names = F)
 
 
@@ -175,7 +182,7 @@ for(i in files){
 }
 #saveRDS(all_eqtls, "all_eqtls_FDR05.rds")
 
-all_eqtls <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/eQTLs/tensorQTL_results/all_eqtls_FDR05.rds")
+all_eqtls <- readRDS(paste0(PDM_FINAL, "/QTLs/eQTLs/tensorQTL_results/all_eqtls_FDR05.rds"))
 all_eqtls$variant_id_38 <- paste0(all_eqtls$variant_id,"_", all_eqtls$alt, "_", all_eqtls$ref, "_", "b38")
 eq <- all_eqtls[all_eqtls$variant_id_38 %in% all_gtex$variant_id,]
 eq <- eq[eq$PC == "PC30",]
@@ -198,7 +205,7 @@ geom_bar(stat="identity")+scale_fill_manual(values = cell_colors) +  # Use a col
     plot.title = element_text(size = 14, face = "bold", hjust = 0.5)
   )
 p <- p + themeCorcesPubs()
-pdf("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure3/eQTLs_GTEx.pdf")
+pdf(paste0(PDM_FIG_DIR, "/Figure3/eQTLs_GTEx.pdf"))
 p
 dev.off()
 
@@ -221,7 +228,7 @@ p3<-ggplot(dt1, aes(x=CellType, y=NumberOfVariants, fill=CellType)) +
     plot.title = element_text(size = 14, face = "bold", hjust = 0.5)
   )
 p3 <- p3 + themeCorcesPubs()
-pdf("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure3/eQTLs_notInGTEx.pdf")
+pdf(paste0(PDM_FIG_DIR, "/Figure3/eQTLs_notInGTEx.pdf"))
 p3
 dev.off()
 
@@ -231,7 +238,7 @@ library(dplyr)
 library(reshape2) # For data reshaping
 
 # Read in the data
-all_eqtls <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/eQTLs/tensorQTL_results/all_eqtls_FDR05.rds")
+all_eqtls <- readRDS(paste0(PDM_FINAL, "/QTLs/eQTLs/tensorQTL_results/all_eqtls_FDR05.rds"))
 
 # Create variant IDs compatible with GTEx format
 all_eqtls$variant_id_38 <- paste0(all_eqtls$variant_id, "_", all_eqtls$alt, "_", all_eqtls$ref, "_", "b38")
@@ -295,7 +302,7 @@ p_labels <- p +
             size = 3.5)
 
 # Save the plots
-pdf("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure3/eQTLs_GTEx_stacked.pdf", width = 10, height = 8)
+pdf(paste0(PDM_FIG_DIR, "/Figure3/eQTLs_GTEx_stacked.pdf"), width = 10, height = 8)
 print(p)
 print(p_labels)
 dev.off()
@@ -340,7 +347,7 @@ p_pct <- ggplot(eqtl_pct, aes(x = CellType, y = Percentage, fill = CellType, alp
   themeCorcesPubs()
 
 # Save percentage plot
-pdf("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure3/eQTLs_GTEx_percentage.pdf", width = 10, height = 8)
+pdf(paste0(PDM_FIG_DIR, "/Figure3/eQTLs_GTEx_percentage.pdf"), width = 10, height = 8)
 print(p_pct)
 dev.off()
 
@@ -371,7 +378,7 @@ for (i in 1:length(cell_types)) {
 upset_data <- as.data.frame(binary_matrix)
 
 # Create and save standard UpSet plot
-pdf("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure3/eQTLs_UpSet_plot.pdf", width = 12, height = 8)
+pdf(paste0(PDM_FIG_DIR, "/Figure3/eQTLs_UpSet_plot.pdf"), width = 12, height = 8)
 upset(upset_data, 
       nsets = length(cell_types),
       nintersects = 30,  # Show top 30 intersections
@@ -385,13 +392,13 @@ dev.off()
 
 celltypes <- c("Astrocyte", "Excitatory", "Granule", "Microglia", "Oligo", "OPC", "PVALB")
 nc <- c()
-proj <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds")
+proj <- readRDS(paste0(PDM_ROOT, "/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds"))
 cells <- c()
 ns <- c()
 all_caqtls <- data.frame()
 for(cell in celltypes){
-  dt <- read.table(paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/caQTLs/results/", cell,"_RASQUAL_FDR_0.05.txt"), header = T)
-  samples <- read.table(paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/caQTLs/", cell,"/samples_include.txt"))
+  dt <- read.table(paste0(PDM_FINAL, "/QTLs/caQTLs/results/", cell,"_RASQUAL_FDR_0.05.txt"), header = T)
+  samples <- read.table(paste0(PDM_FINAL, "/QTLs/caQTLs/", cell,"/samples_include.txt"))
   ncell <- sum((proj$CellType_Annotation == cell & proj$ID %in% samples$V1))
   cells <- c(cells, ncell)
   nc <- c(nc, sum(dt$keep))
@@ -415,7 +422,7 @@ p2 <- ggplot(df, aes(x = log(cells), y = nc, color = celltypes, size = ns)) +
   scale_color_manual(values = cell_colors) + 
   themeCorcesPubs()
 
-pdf("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure3/caQTLs_nCells_nSig.pdf")
+pdf(paste0(PDM_FIG_DIR, "/Figure3/caQTLs_nCells_nSig.pdf"))
 p2
 dev.off()
 

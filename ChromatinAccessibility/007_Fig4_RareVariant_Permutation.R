@@ -2,6 +2,13 @@
 # Updated Jan 2026
 
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 suppressPackageStartupMessages({
   library(data.table)
   library(dplyr)
@@ -401,7 +408,7 @@ p <- ggplot(grid_df, aes(x = cell_type, y = target_gene)) +
     panel.grid = element_blank(),
     axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1)
   )
-pdf("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure4/RareEffect_HeatmapProp_PermEnriched.pdf")
+pdf(paste0(PDM_FIG_DIR, "/Figure4/RareEffect_HeatmapProp_PermEnriched.pdf"))
 p
 dev.off()
 

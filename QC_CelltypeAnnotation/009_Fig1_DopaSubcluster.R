@@ -1,6 +1,13 @@
 # script for dopaminergic neuron subclustering
 # Updated Jan 2026
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(ggrastr)
 library(BuenColors)
 library(ArchR)
@@ -12,19 +19,19 @@ library(data.table)
 library(hdWGCNA)
 library(enrichR)
 
-proj <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds")
-gex <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/GeneExpression_Objects/gex_anno3.rds")
-dt <- read.table("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Metadata/MAPT_haplotype_status.tsv", header = T, sep = '\t')
-gex_atac_metadata <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Metadata/gex_atac_metadata.rds")
-BANNER_PD_CohortMetadata <- fread("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Metadata/BANNER_PD_CohortMetadata.csv")
+proj <- readRDS(paste0(PDM_ROOT, "/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds"))
+gex <- readRDS(paste0(PDM_ROOT, "/Curated_Final/GeneExpression_Objects/gex_anno3.rds"))
+dt <- read.table(paste0(PDM_FINAL, "/Metadata/MAPT_haplotype_status.tsv"), header = T, sep = '\t')
+gex_atac_metadata <- readRDS(paste0(PDM_FINAL, "/Metadata/gex_atac_metadata.rds"))
+BANNER_PD_CohortMetadata <- fread(paste0(PDM_FINAL, "/Metadata/BANNER_PD_CohortMetadata.csv"))
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/")
-source("plotting_helper_corces.R")
-source("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Colors_Mapping.R")
+setwd(paste0(PDM_FIG_DIR, "/"))
+source(file.path(PDM_REPO, "FigurePlotting", "002_plotting_helper_corces.R"))
+source(file.path(PDM_REPO, "FigurePlotting", "001_Colors_Mapping.R"))
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure1/Dopaminergic_Subclustering")
+setwd(paste0(PDM_FIG_DIR, "/Figure1/Dopaminergic_Subclustering"))
 
-dopa <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/CellTypes/Dopaminergic_Harmony_GEX.rds")
+dopa <- readRDS(paste0(PDM_FINAL, "/GeneExpression/CellTypes/Dopaminergic_Harmony_GEX.rds"))
 umap_dopa <- as.data.frame(dopa@reductions$harmony_umap@cell.embeddings)
 #dopa_colors <- c("#FF6666", "#66B2FF", "#FF9966", "#52D452", "#8C00FF", "#FFD700", "#FF4500", "#7B68EE", "#FF69B4", "#40E0D0")
 
@@ -54,8 +61,8 @@ pdf(filename)
 print(p3)
 dev.off()
 
-Dopaminergic_Harmony_GEX <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/CellTypes/Dopaminergic_Harmony_GEX.rds")
-dopa <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/CellType_Projects/Dopaminergic/Save-ArchR-Project.rds")
+Dopaminergic_Harmony_GEX <- readRDS(paste0(PDM_FINAL, "/GeneExpression/CellTypes/Dopaminergic_Harmony_GEX.rds"))
+dopa <- readRDS(paste0(PDM_ROOT, "/CellType_Projects/Dopaminergic/Save-ArchR-Project.rds"))
 dopa <- addTileMatrix(dopa, binarize = F, force = T)
 dopa <- addIterativeLSI(
   ArchRProj = dopa,
@@ -115,9 +122,9 @@ pdf(filename)
 print(p4)
 dev.off()
 
-saveArchRProject(dopa_atac_gex, outputDirectory = "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/ChromatinAccessibility/CellType_Projects/Dopaminergic_GEX_ATAC")
+saveArchRProject(dopa_atac_gex, outputDirectory = paste0(PDM_FINAL, "/ChromatinAccessibility/CellType_Projects/Dopaminergic_GEX_ATAC"))
 
-proj <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/hdWGCNA/hdWGCNA_objects/Pseudobulks/Dopaminergicpseudobulk_hdWGCNA_object.rds")
+proj <- readRDS(paste0(PDM_ROOT, "/hdWGCNA/hdWGCNA_objects/Pseudobulks/Dopaminergicpseudobulk_hdWGCNA_object.rds"))
 
 MEs <- GetMEs(proj, harmonized=TRUE)
 modules <- GetModules(proj)
@@ -146,7 +153,7 @@ colors_set2_extended <- c("#66c2a5", "#fc8d62", "#8da0cb", "#e78ac3", "#a6d854",
 
 p1 <- scCustomize::Clustered_DotPlot(proj, features = mods, colors_use_idents = std_palettes$choir, x_lab_rotate = 0, plot_km_elbow = F, 
                                      colors_use_exp = colorRampPalette(c("navy", "white", "firebrick3"))(50))
-pdf(file = "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure1/Dopaminergic_Subclustering/Dopa_Modules_DotPlot.pdf", width = 10, height = 5)
+pdf(file = paste0(PDM_FIG_DIR, "/Figure1/Dopaminergic_Subclustering/Dopa_Modules_DotPlot.pdf"), width = 10, height = 5)
 p1
 dev.off()
 

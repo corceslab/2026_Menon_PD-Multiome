@@ -1,17 +1,24 @@
 # Plots single cell QC statistics
 # Updated Jan 2026
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(ArchR)
 library(Seurat)
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/")
-source("plotting_helper_corces.R")
-source("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Colors_Mapping.R")
+setwd(paste0(PDM_FIG_DIR, "/"))
+source(file.path(PDM_REPO, "FigurePlotting", "002_plotting_helper_corces.R"))
+source(file.path(PDM_REPO, "FigurePlotting", "001_Colors_Mapping.R"))
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure1/QC/")
+setwd(paste0(PDM_FIG_DIR, "/Figure1/QC/"))
 
-gex <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/RNA_objects/gex_anno_celltype.rds")
-proj <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds")
+gex <- readRDS(paste0(PDM_FINAL, "/GeneExpression/RNA_objects/gex_anno_celltype.rds"))
+proj <- readRDS(paste0(PDM_ROOT, "/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds"))
 
 
 # Load required libraries 
@@ -224,7 +231,7 @@ metrics_by_celltype <- bind_rows(
 ATAC_Total_QC <- data.frame()
 samples <- unique(proj$Sample)
 for(samp in samples){
-  qc <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/ArrowFiles_NoFilter/QualityControl/",samp,"/",samp, "-Pre-Filter-Metadata.rds")
+  qc <- paste0(PDM_ROOT, "/Cellranger_Final/ArrowFiles_NoFilter/QualityControl/", samp,"/",samp, "-Pre-Filter-Metadata.rds")
   qc <- readRDS(qc)
   qc <- data.frame(qc[, c("cellNames", "nFrags", "TSSEnrichment")])
   ATAC_Total_QC <- bind_rows(ATAC_Total_QC, qc)
@@ -319,10 +326,10 @@ p3 <- ggplot(df_no_out, aes(x = value, y = batch, fill = metric)) +
 ggsave("ATAC_QC_prefilter_TSS_nFrags_noOutliers.pdf", p3, height = 24, width = 10)
 #saveRDS(ATAC_Total_QC, "ATAC_QC_df.rds")
 
-rna_h5s <- list.files("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/Cellbender_Seurat", full.names = T, pattern = ".h5")
+rna_h5s <- list.files(paste0(PDM_ROOT, "/Curated_Final/Cellbender_Seurat"), full.names = T, pattern = ".h5")
 RNA_Total_QC <- data.frame()
 for(i in rna_h5s){
-  samp <- gsub("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/Cellbender_Seurat/", "", i)
+  samp <- gsub(paste0(PDM_ROOT, "/Curated_Final/Cellbender_Seurat/"), "", i)
   samp <- gsub("_output_filtered_seurat.h5", "", samp)
   seu_p <- Read10X_h5(i)
   data <- seu_p$`Gene Expression`

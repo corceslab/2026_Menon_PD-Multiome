@@ -1,10 +1,17 @@
 # Script used to calculate differentially accessible peaks, only tests peaks that map to DEGs
 # Updated Jan 2026
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 library(SummarizedExperiment)
 library(dplyr)
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/Figure_Plotting/Figure2/DARs")
+setwd(paste0(PDM_FIG_DIR, "/Figure2/DARs"))
 
 
 pairwiseTest_helper <- function(se, method = "DESeq2", design = ~Group, fitType = "parametric", threads = NULL, BPPARAM = NULL, housekeeping = NULL) {
@@ -137,13 +144,13 @@ pairwiseTest <- function(se, compareCol = "Group", topGroup, bottomGroup, method
 }
 
 
-peak_se_dir <- "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/PeakSE/"
-peak_gr_dir <- "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/GRanges/"
+peak_se_dir <- paste0(PDM_FINAL, "/PeakSets/PeakSE/")
+peak_gr_dir <- paste0(PDM_FINAL, "/PeakSets/GRanges/")
 celltypes <- unique(proj$CellType_Annotation)
 
 se_diff_list <- list()
 for(cell in celltypes){
-  metadata <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/Pseudobulks_DE/region_permutations/metadata.rds")
+  metadata <- readRDS(paste0(PDM_FINAL, "/GeneExpression/Pseudobulks_DE/region_permutations/metadata.rds"))
   se <- readRDS(paste0(peak_se_dir, cell, "_ID.rds"))
   cellt <- gsub("-", ".", cell)
   peak_gr <- readRDS(paste0(peak_gr_dir, cellt, "-reproduciblePeaks.gr.rds"))
@@ -250,16 +257,16 @@ library(dplyr)
 library(readr)
 library(ggplot2)
 
-mapping_dir <- "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/Mapped_ABC/"
-peak_se_dir <- "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/PeakSE/"
-peak_gr_dir <- "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/GRanges/"
+mapping_dir <- paste0(PDM_FINAL, "/PeakSets/Mapped_ABC/")
+peak_se_dir <- paste0(PDM_FINAL, "/PeakSets/PeakSE/")
+peak_gr_dir <- paste0(PDM_FINAL, "/PeakSets/GRanges/")
 
 se_diff_list <- list()
 
 for (cell in celltypes) {
   cat("\n===== Processing:", cell, "=====\n")
   
-  metadata <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/GeneExpression/Pseudobulks_DE/region_permutations/metadata.rds")
+  metadata <- readRDS(paste0(PDM_FINAL, "/GeneExpression/Pseudobulks_DE/region_permutations/metadata.rds"))
   se <- readRDS(paste0(peak_se_dir, cell, "_ID.rds"))
   cellt <- gsub("-", ".", cell)
   peak_gr <- readRDS(paste0(peak_gr_dir, cellt, "-reproduciblePeaks.gr.rds"))

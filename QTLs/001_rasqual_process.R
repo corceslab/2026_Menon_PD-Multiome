@@ -1,6 +1,13 @@
 # Script used to preprocess data for RASQUAL analysis for caQTL calling 
 # Updated Jan 2026
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 options(scipen = 100)
 library(data.table)
 library(readr)
@@ -8,7 +15,7 @@ library(rasqualTools)
 library(tidyverse)
 library(data.table)
 
-proj1 <- readRDS("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds")
+proj1 <- readRDS(paste0(PDM_ROOT, "/Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS/Save-ArchR-Project.rds"))
 cell_types <- unique(proj1$CellType_Annotation)
 # Add the broad cell type, Inhibitory Neurons
 cell_types <- c(cell_types, "Inhibitory")
@@ -28,17 +35,17 @@ Granges2saf <- function(gr) {
   return(saf)
 }
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/caQTLs/SAFs")
+setwd(paste0(PDM_FINAL, "/QTLs/caQTLs/SAFs"))
 for(i in cell_types){
   j <- gsub("-", ".", i)
-  peak_file <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/GRanges/", j, "-reproduciblePeaks.gr.rds")
+  peak_file <- paste0(PDM_FINAL, "/PeakSets/GRanges/", j, "-reproduciblePeaks.gr.rds")
   gr <- readRDS(peak_file)
   saf <- Granges2saf(gr)
   write.table(saf, file=paste0(i,"_peak_set.saf"), quote=F, sep="\t", row.names=F, col.names=T)
 }
 
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/caQTLs")
+setwd(paste0(PDM_FINAL, "/QTLs/caQTLs"))
 dt <- data.frame(table(proj1$ID, proj1$CellType_Annotation))
 colnames(dt) <- c("ID", "CellType", "Number")
 for(i in cell_types[1:30]){
@@ -49,7 +56,7 @@ for(i in cell_types[1:30]){
   write.table(IDs_exclude, file = paste0(i, "/samples_exclude.txt"), quote = F, row.names = F, col.names = F)
   write.table(IDs_include, file = paste0(i, "/samples_include.txt"), quote = F, row.names = F, col.names = F)
   
-  dir_merged <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/10X_SplitBams/Merged_Split_Bams_ATAC//", i, "/")
+  dir_merged <- paste0(PDM_ROOT, "/Curated_Final/10X_SplitBams/Merged_Split_Bams_ATAC//", i, "/")
   bann_m <- paste0(dir_merged, IDs_include, "_",i,"_merged.sort.bam")
   write.table(bann_m, file = paste0(i, "/bam.list"), quote = F, col.names = F, row.names = F)
 }
@@ -65,23 +72,23 @@ IDs_exclude <-  names(dt_inhibitory)[dt_inhibitory < 100]
 write.table(IDs_exclude, file = paste0(i, "/samples_exclude.txt"), quote = F, row.names = F, col.names = F)
 write.table(IDs_include, file = paste0(i, "/samples_include.txt"), quote = F, row.names = F, col.names = F)
 
-dir_merged <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/10X_SplitBams/Merged_Split_Bams_ATAC//", i, "/")
+dir_merged <- paste0(PDM_ROOT, "/Curated_Final/10X_SplitBams/Merged_Split_Bams_ATAC//", i, "/")
 bann_m <- paste0(dir_merged, IDs_include, "_",i,"_merged.sort.bam")
 write.table(bann_m, file = paste0(i, "/bam.list"), quote = F, col.names = F, row.names = F)
 
 
 # Creating covariate tables
-bann <- read.table("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/QTLs/samples.txt")
+bann <- read.table(paste0(PDM_FINAL_SCRIPTS, "/QTLs/samples.txt"))
 bann <- bann$V1
 
 celltypes_to_include <- c()
 for(i in cell_types){
-  setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/caQTLs")
+  setwd(paste0(PDM_FINAL, "/QTLs/caQTLs"))
   filename <- paste0(i, "/samples_include.txt")
   if(file.size(filename) != 0L){
     celltypes_to_include <- c(i, celltypes_to_include)
     samples_included <- read.table(filename)$V1
-    BANNER_PD_CohortMetadata <- read_csv("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Metadata/BANNER_PD_CohortMetadata.csv")
+    BANNER_PD_CohortMetadata <- read_csv(paste0(PDM_FINAL, "/Metadata/BANNER_PD_CohortMetadata.csv"))
     metadata <- BANNER_PD_CohortMetadata %>% arrange(factor(BannerID, levels = bann))
     metadata <- metadata[, c("gender", "PMI", "expired_age", "Unified LB Stage")]
     metadata$`Unified LB Stage`[grepl("No", metadata$`Unified LB Stage`)] <- 0
@@ -90,7 +97,7 @@ for(i in cell_types){
     metadata$`Unified LB Stage`[grepl("Neocortical", metadata$`Unified LB Stage`)] <- 3
     rownames(metadata) <- bann
     
-    pca_data <- read.table("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/WGS/SHAPEIT5/Ancestry_PC/population_structure.eigenvec", header=FALSE)
+    pca_data <- read.table(paste0(PDM_FINAL, "/WGS/SHAPEIT5/Ancestry_PC/population_structure.eigenvec"), header=FALSE)
     colnames(pca_data)[3:ncol(pca_data)] <- paste0("PC", 1:(ncol(pca_data)-2))
     rownames(pca_data) <- pca_data$V1
     pca_data <- pca_data[, c("PC1", "PC2", "PC3", "PC4", "PC5")]
@@ -109,18 +116,18 @@ for(i in cell_types){
   }
 }
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/QTLs")
+setwd(paste0(PDM_FINAL_SCRIPTS, "/QTLs"))
 write.table(celltypes_to_include, "caQTL_celltypes.txt", quote = F, row.names = F, col.names = F)
 
 celltypes <- read.table("caQTL_celltypes.txt")$V1
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/caQTLs")
+setwd(paste0(PDM_FINAL, "/QTLs/caQTLs"))
 
 celltypes_with_enough_samples <- c()
 for(cell_type in celltypes[14:24]){
   print(paste0("Processing cell type: ", cell_type))
   
   # Read samples to include (this must exist and have samples)
-  samples_include_path <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/caQTLs/",cell_type, "/samples_include.txt")
+  samples_include_path <- paste0(PDM_FINAL, "/QTLs/caQTLs/", cell_type, "/samples_include.txt")
   if (!file.exists(samples_include_path)) {
     print(paste0("Missing samples_include.txt for ", cell_type))
     next
@@ -132,11 +139,11 @@ for(cell_type in celltypes[14:24]){
   }
   
   # Read samples to exclude (can be empty)
-  samples_exclude_path <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/caQTLs/",cell_type, "/samples_exclude.txt")
+  samples_exclude_path <- paste0(PDM_FINAL, "/QTLs/caQTLs/", cell_type, "/samples_exclude.txt")
   cols_to_exclude <- character(0)  # default empty
   
   # Setup ATAC directory path (needed before the exclude check)
-  atac_dir <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/10X_SplitBams/Merged_Split_Bams_ATAC/", cell_type)
+  atac_dir <- paste0(PDM_ROOT, "/Curated_Final/10X_SplitBams/Merged_Split_Bams_ATAC/", cell_type)
   
   if (file.exists(samples_exclude_path) && file.size(samples_exclude_path) > 0) {
     samples_to_exclude <- read.table(samples_exclude_path)
@@ -147,7 +154,7 @@ for(cell_type in celltypes[14:24]){
     }
   }
   
-  counts <- fread(paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/caQTLs/", cell_type, "/", cell_type, ".peaks_countMatrix.txt"))
+  counts <- fread(paste0(PDM_FINAL, "/QTLs/caQTLs/", cell_type, "/", cell_type, ".peaks_countMatrix.txt"))
   counts <- as_tibble(counts)
   
   # Generate column names for included samples
@@ -166,7 +173,7 @@ for(cell_type in celltypes[14:24]){
   counts <- counts[,coln]
   
   j <- gsub("-", ".", cell_type)
-  gr <- readRDS(paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/GRanges/", j, "-reproduciblePeaks.gr.rds"))
+  gr <- readRDS(paste0(PDM_FINAL, "/PeakSets/GRanges/", j, "-reproduciblePeaks.gr.rds"))
   #Important gc content of each peak
   #Add gc content column
   counts <- cbind(counts, 100*gr$GC)
@@ -190,7 +197,7 @@ for(cell_type in celltypes[14:24]){
   rownames(counts) <- peaknames
   
   #Save matrix
-  output_dir <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/caQTLs/", cell_type)
+  output_dir <- paste0(PDM_FINAL, "/QTLs/caQTLs/", cell_type)
   saveRasqualMatrices(list(cell_type = counts),output_dir, file_suffix = "counts")
   
   #Calculate size factors
@@ -219,5 +226,5 @@ for(cell_type in celltypes[14:24]){
   celltypes_with_enough_samples <- c(cell_type, celltypes_with_enough_samples)
 }
 
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/Scripts/QTLs")
+setwd(paste0(PDM_FINAL_SCRIPTS, "/QTLs"))
 write.table(celltypes_with_enough_samples, "caQTLs_celltypes_10samples.txt", quote = F, row.names = F, col.names = F)

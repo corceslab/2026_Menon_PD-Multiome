@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![DOI](https://zenodo.org/badge/DOI/nnnnn/zenodo.nnnnn.svg)](https://doi.org/nnnnn/zenodo.nnnnn)
 
-**Last updated:** Jan 2026
+**Last updated:** Nov 2026
 
 ## Summary
 
@@ -34,64 +34,122 @@ In this analysis we used Tier [2] GP2 Release [8] data ([10.5281/zenodo.13755496
 *(pending publication)*
 
 ## Repository Orientation
-- The `analysis/` directory includes all analyses discussed in the manuscript.
 
-<pre> 
-├── ChromatinAccessibility
-│   ├── 001_mapPeaks2genes.R
-│   ├── 002_CorcesLab_ATAC_bamToFragsPeaksBW.R
-│   ├── 003_Fig2_DARs.R
-│   ├── 004_Fig4_EG_QC.R
-│   ├── 005_BiasModel_Train.sh
-│   ├── 006_TF_Train.sh
-│   ├── 007_Fig4_RareVariant_Permutation.R
-│   ├── 008_ Fig4_ML_Variant.R
-│   └── 009_Fig4_plotModel.R
-├── FigurePlotting
-│   ├── 001_Colors_Mapping.R
-│   └── 002_plotting_helper_corces.R
-├── GeneExpression
-│   ├── 001_Fig2_DEGs.R
-│   ├── 002_trajectory_analysis.R
-│   ├── 003_trajectory_analysis_peaks.R
-│   └── 004_Fig2_DEGs_Trajectory_Pathways.R
-├── MicroC
-│   ├── 001_run_align.sh
-│   ├── 002_combine.sh
-│   ├── 003_qc_script.sh
-│   └── 004_run_cooler.sh
-├── Preprocessing
-│   ├── 001_runCellRanger.sh
-│   ├── 002_runCellBender.sh
-│   ├── 003_runSCDS.sh
-│   ├── 004_runDemuxlet.sh
-│   ├── 005_QC_Script.R
-│   ├── 006_Preprocess_Data_forIGVF.R
-│   └── complete_sample.txt
-├── QC_CelltypeAnnotation
-│   ├── 001_Fig1_Sex_Age.R
-│   ├── 002_Fig1_UMAPs.R
-│   ├── 003_Fig1_QC.R
-│   ├── 004_Fig2_RegionHeatmap.R
-│   ├── 005_Fig1_markerGeneHeatmap.R
-│   ├── 006_Fig2_PropChanges.R
-│   ├── 007_Fig2_OligoModules.R
-│   ├── 008_Fig1_CellTypeComposition.R
-│   ├── 009_Fig1_DopaSubcluster.R
-│   └── 010_Fig1_RegionalSubclustering.R
-├── QTLs
-│   ├── 001_rasqual_process.R
-│   ├── 002_runRasqual.sh
-│   ├── 003_runTensoqtl_sge.sh
-│   ├── 004_Fig3_eQTL.R
-│   └── 005_Fig3_rs33_allelicimbalance.R
-├── README.md
-└── RVAT
-    ├── 001_runSKAT_gnomad_gene.R
-    ├── 002_skat_peak_gnomad_maf.sh
-    └── 003_mirrored_lollipop.R
-</pre>
+Each top-level folder is one analysis module. Scripts are numbered in the order they were run.
+The modules run in this order:
 
+```
+Preprocessing ─► QC_CelltypeAnnotation ─► GeneExpression ─┐
+                                        └► ChromatinAccessibility (peaks, ABC, ChromBPNet, variant scoring) ─► RVAT
+                                        └► QTLs
+MicroC (independent; used for enhancer–gene support)          FigurePlotting (helpers sourced by every figure script)
+```
+
+### Configuration: set paths once
+
+Every script reads its file-system locations from **`config/paths.env`**. No script contains a hard-coded path.
+
+- **To relocate the project,** edit that file or export the variable (e.g. `export PDM_ROOT=/data/pd_multiome`). Values already in the environment take precedence.
+- **R scripts** start with a short header that finds the repository and runs `source(file.path(PDM_REPO, "config", "load_config.R"))`. This defines `PDM_ROOT`, `PDM_FINAL`, `PDM_FIG_DIR`, … as R variables.
+- **Shell scripts** run `source "$PDM_REPO/config/paths.env"`. SGE/SLURM copy job scripts to a spool directory, so pass the repository location when submitting: `qsub -v PDM_REPO=$PWD ...` or `sbatch --export=ALL,PDM_REPO=$PWD ...`.
+- **Python and notebooks** use `config/load_config.py`.
+
+| Variable | Meaning |
+|---|---|
+| `PDM_ROOT` | project data root (Cell Ranger outputs, curated ArchR/Seurat objects, WGS, GP2 data) |
+| `PDM_FINAL` | `$PDM_ROOT/Final_Objects`: curated objects, peak sets, models, metadata, supplementary tables |
+| `PDM_FIG_DIR` | where figure PDFs are written |
+| `PDM_MODEL_TRAINING` | ChromBPNet training inputs: `sizes.genome`, `blacklist.bed.gz`, `splits/fold_{0..4}.json` |
+| `GENOME_FASTA`, `CELLRANGER_ARC_REF`, `BROAD_HG38_FASTA` | reference genome (GRCh38) |
+| `SOFTWARE_DIR`, `DEMUXAFY_SIF`, `PY38_BIN` | third-party software locations |
+| `CHROMBPNET_DATA`, `WYNTON_HG38_DIR`, `MICROC_RUN_DIR` | cluster-specific inputs (UCSF Wynton) |
+
+Some scripts also `setwd()` into an output folder under `PDM_FINAL`/`PDM_FIG_DIR` and then read or write relative file names.
+
+### Software environments
+- **R:** `renv.lock` pins the R packages the scripts load. It was recorded from the analysis library (R 4.1.1).
+  - Restore with `renv::restore()`.
+  - Bioconductor packages are listed with their Bioconductor version.
+- **Python / ChromBPNet:** `environment.yml` reproduces the ChromBPNet environment (Python 3.8, TensorFlow 2.8, chrombpnet 0.1.x).
+  - Create it with `conda env create -f environment.yml`.
+  - GPU training additionally needs CUDA 11.x / cuDNN 8.
+
+### Modules
+
+#### 1. `Preprocessing/`: raw 10x Multiome data to demultiplexed, QC'd cells
+Donors were pooled 8 per library, so donor identity comes from genotypes (demuxlet).
+
+| # | Script | Purpose | Main inputs | Main outputs |
+|---|---|---|---|---|
+| 001 | `001_runCellRanger.sh` | `cellranger-arc count` per library | FASTQs, `complete_sample.txt`, `CELLRANGER_ARC_REF` | `Cellranger_Final/Outputs_All/<lib>/` (BAMs, fragments, matrices) |
+| 002 | `002_runCellBender.sh` | ambient-RNA removal and cell calling (GEX) | Cell Ranger raw GEX matrices | `Curated_Final/Cellbender_Seurat/*.h5` |
+| 003 | `003_runSCDS.sh` | RNA doublet scores | CellBender matrices | `Scds_Outs/<lib>/` |
+| 004 | `004_runDemuxlet.sh` | assign ATAC (and GEX) barcodes to donors | sorted BAMs, per-batch donor VCFs from WGS | `ATAC_Demuxlet_Outs/<lib>/`, `Demuxlet_Final/` |
+| 005 | `005_QC_Script.R` | merge demuxlet + doublet calls; build ArchR Arrow files and BPCells matrices | outputs of 001–004, `QC/231129_PD_Multiome_QC*.tsv` | `Curated_Final/QC/ArrowFiles_DemuxletFiltered`, `Curated_Final/barcodes_singlets_demuxlet.txt` |
+| 006 | `006_Preprocess_Data_forIGVF.R` | export per-donor matrices and metadata for the IGVF portal | ArchR project, annotated Seurat object | IGVF upload tables |
+
+#### 2. `QC_CelltypeAnnotation/`: QC figures, cell-type annotation, composition (Figs 1–2)
+Uses the ArchR project `Curated_Final/Regions/ATAC_Demuxlet_Doublet_SCDS` and the Seurat object `Final_Objects/GeneExpression/RNA_objects/gex_anno_celltype.rds`.
+- **001 Sex/age:** cohort demographics (Fig 1).
+- **002 UMAPs:** RNA/ATAC UMAPs (Fig 1).
+- **003 QC:** per-library and per-cell QC (Fig S1).
+- **004 Region heatmap:** region-stratified DE summary (Fig 2).
+- **005 Marker heatmap:** marker genes/peaks (Fig 1).
+- **006 Proportions:** PD vs control composition with propeller (Fig 2).
+- **007 Oligo modules:** hdWGCNA oligodendrocyte modules (Fig 2).
+- **008 Composition:** cell-type composition by region and donor (Fig 1).
+- **009 Dopaminergic:** dopaminergic subclusters (Fig 1).
+- **010 Regional subclustering:** across cell types (Fig 1).
+- **Outputs:** PDFs under `PDM_FIG_DIR/Figure1|Figure2`.
+
+#### 3. `GeneExpression/`: pseudobulk DE and disease-stage trajectories (Fig 2)
+| # | Script | Purpose | Inputs | Outputs |
+|---|---|---|---|---|
+| 001 | `001_Fig2_DEGs.R` | pseudobulk DESeq2 PD vs control with covariates; permutation test of DEG counts | `GeneExpression/Pseudobulks_DE/*` | Fig 2 DEG panels, Sup Table 2 |
+| 002 | `002_trajectory_analysis.R` | genes that change with Lewy-body stage | `pseudobulks.rds`, `metadata.rds` | trajectory patterns, Sup Table 5 |
+| 003 | `003_trajectory_analysis_peaks.R` | matching accessibility trajectories at linked peaks | 002 outputs, `PeakSets/Mapped_ABC/*` | peak trajectory tables |
+| 004 | `004_Fig2_DEGs_Trajectory_Pathways.R` | pathway enrichment of DEGs and trajectories | 001–002 outputs | Sup Tables 3 and 6, Fig 2 pathway panels |
+
+#### 4. `ChromatinAccessibility/`: peaks, enhancer–gene links, ChromBPNet, variant effects (Figs 2 and 4)
+| # | Script | Purpose | Inputs | Outputs |
+|---|---|---|---|---|
+| 001 | `001_mapPeaks2genes.R` | link each cell type's peaks to genes by ABC, ArchR peak-to-gene or nearest-TSS links (recorded per link in `mapping_method`) | ABC results, `peak2genes_nd.rds`, peak GRanges | `PeakSets/Mapped_ABC/<ct>_peak_to_target_mapping.csv` |
+| 002 | `002_CorcesLab_ATAC_bamToFragsPeaksBW.R` | lab utility: BAM to fragments, peaks and bigwigs | BAMs | fragments, bigwigs |
+| 003 | `003_Fig2_DARs.R` | differential accessibility at DEG-linked peaks | `PeakSets/PeakSE`, DE results | Fig 2 DAR panels, Sup Table 4 |
+| 004 | `004_Fig4_EG_QC.R` | QC of enhancer–gene mapping | `Mapped_ABC/*` | Fig 4 / Sup EG panels |
+| 005 | `005_BiasModel_Train.sh` | per-cell-type Tn5 bias model (`chrombpnet bias pipeline`) | control-donor pseudobulk BAM, non-peaks, fold 0 split | `Models/<ct>/bias_model_peaks/models/<ct>_bias.h5` |
+| 006 | `006_TF_Train.sh` | ChromBPNet (bias-factorized) model; run once per fold 0–4 | same BAM, peaks, bias model, `splits/fold_k.json` | `Models/<ct>/chrombpnet_model_fold<k>/` (models, evaluation, auxiliary) |
+| 007 | `007_Fig4_RareVariant_Permutation.R` | permutation test for genes/cell types enriched for effect variants | variant mappings | Fig 4 heatmap |
+| 008 | `008_ Fig4_ML_Variant.R` | elbow/knee thresholds on JSD scores; classify rare in-peak variants as increase / decrease / no effect; map to genes | BANNER and GP2 `*_snp_scores.tsv`, `Mapped_ABC`, ANNOVAR gnomAD AFs | `RareVariants/rare_variant_mappings.csv`, `ML_Thresholds.tsv`, **Supplementary Data 2**, Fig 4e |
+| 009 | `009_Fig4_plotModel.R` | model performance (Pearson r, JSD) across cell types and folds | `Models/<ct>/chrombpnet_model_fold*/evaluation/*metrics.json` | Fig 4 model-performance panels |
+
+**What trains ChromBPNet** is laid out step by step in `notebooks/ChromBPNet_training_dataflow.ipynb`. In brief:
+- **Reads:** per-cell-type pseudobulk BAMs of the **control (nd) donors** (the 80 PD donors are never used).
+- **Regions:** that cell type's peak set, plus GC-matched non-peaks.
+- **Bias model:** a per-cell-type Tn5 bias model trained on non-peaks.
+- **Splits:** five chromosome-held-out folds.
+
+#### 5. `QTLs/`: caQTL and eQTL mapping (Fig 3)
+- **001 `001_rasqual_process.R`:** builds RASQUAL inputs (per-donor peak counts, size factors, genotype PCs, feature–SNP windows) from `PeakSets/GRanges`, the WGS VCF and ancestry PCs.
+- **002 `002_runRasqual.sh`:** runs RASQUAL on SGE, per cell type and per chunk.
+- **003 `003_runTensoqtl_sge.sh`:** runs tensorQTL cis-eQTL mapping per cell type.
+- **004 `004_Fig3_eQTL.R`:** Fig 3 summaries (counts vs nuclei, GTEx overlap), Supplementary Data 1.
+- **005 `005_Fig3_rs33_allelicimbalance.R`:** rs72836333 allelic imbalance from WASP-filtered BAMs. This file mixes bash blocks with R; source `config/paths.env` before running the bash blocks.
+
+#### 6. `RVAT/`: rare-variant association (Sup Tables 7–8)
+- **001 `001_runSKAT_gnomad_gene.R`:** gene-set SKAT-O in GP2 cases/controls, weighting variants by ChromBPNet effect.
+- **002 `002_skat_peak_gnomad_maf.sh`:** the peak-level version.
+- **003 `003_mirrored_lollipop.R`:** plots the results.
+
+#### 7. `MicroC/`: Micro-C contact maps
+Runs in order 001 align → 002 combine replicates → 003 QC → 004 build `.cool` files.
+
+#### 8. `FigurePlotting/`
+- `001_Colors_Mapping.R`: cell-type labels and colours.
+- `002_plotting_helper_corces.R`: `themeCorcesPubs()` and plotting helpers.
+
+### Data on Zenodo
+`docs/zenodo_file_descriptions.tsv` is the file-description table for the Zenodo deposit: for each file or folder, its contents, format, producing script and the figure or table it supports. Paths are relative to `PDM_FINAL`.
 
 
 ## Software

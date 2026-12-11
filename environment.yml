@@ -1,0 +1,34 @@
+# Conda environment for the Python parts of this repository: ChromBPNet model training (ChromatinAccessibility/005-006),
+# evaluation and variant scoring. Recorded from the lab's working `chrombpnet` env (Python 3.8.12, TensorFlow 2.8.0,
+# chrombpnet 0.1.4); the cloud variant-scoring image used chrombpnet 0.1.7 with the same TensorFlow/Keras pins.
+#   conda env create -f environment.yml && conda activate chrombpnet
+# GPU training additionally needs CUDA 11.x + cuDNN 8 (the GPU env carries cudatoolkit 11.8 / cudnn 8.9).
+name: chrombpnet
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.8.12
+  - pip
+  - bedtools=2.27.1
+  - samtools
+  - meme=4.11.2
+  - ucsc-bedgraphtobigwig=377
+  - pybigwig=0.3.18
+  - pip:
+      - chrombpnet==0.1.4
+      - tensorflow==2.8.0
+      - tensorflow-estimator==2.8.0
+      - tensorflow-probability==0.15.0
+      - tensorflow-io-gcs-filesystem==0.34.0
+      - keras==2.8.0
+      - protobuf==3.20.3
+      - h5py==3.1.0
+      - numpy==1.22.3
+      - scipy==1.10.1
+      - pandas==2.0.3
+      - pyfaidx==0.6.1
+      - deepdish==0.3.7
+      - modisco==0.5.16.0
+      - modisco-lite==2.0.7

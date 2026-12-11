@@ -1,6 +1,13 @@
 # Function to plot lollipop plots from RVAT results 
 # Updated Jan 2026 
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 plot_gene_lollipop_from_files <- function(
     variants_path,
     mapping_path,
@@ -462,8 +469,8 @@ plot_gene_lollipop_from_files <- function(
 
 
 plot_gene_lollipop_from_files(
-  variants_path      = "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/GP2/plink2/reformatted_snps/DRD1.DRD2.MSNs_scored.tsv",
-  mapping_path       = "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/PeakSets/Mapped_ABC/DRD1-DRD2-MSNs_peak_to_target_mapping.csv",
+  variants_path      = paste0(PDM_ROOT, "/GP2/plink2/reformatted_snps/DRD1.DRD2.MSNs_scored.tsv"),
+  mapping_path       = paste0(PDM_FINAL, "/PeakSets/Mapped_ABC/DRD1-DRD2-MSNs_peak_to_target_mapping.csv"),
   gene               = "LRFN2",
   score_col          = "probs_jsd_diff",
   pd_freq_path       = "PD_freq.afreq",

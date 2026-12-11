@@ -11,6 +11,11 @@
 #$ -pe smp 64
 
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+## Schedulers copy job scripts to a spool dir, so set PDM_REPO when submitting (qsub -v PDM_REPO=... / sbatch --export=ALL).
+PDM_REPO="${PDM_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+source "$PDM_REPO/config/paths.env"
+
 module load miniconda3
 conda activate MicroC
 module load CBI
@@ -21,10 +26,10 @@ module load htslib
 TH=64
 #UPDATE THIS
 REF_GENOME=$GENOMES/hg38/bwa_index/default/hg38.fa
-OUT_DIR=/gladstone/corces/lab/users/smenon/240725_MicroC/QC_Outs_Merged
+OUT_DIR=${MICROC_RUN_DIR}/QC_Outs_Merged
 HG38_GENOME=$GENOMES/hg38/bwa_index/default/hg38.fa
-FASTQ_DIR=/gladstone/corces/lab/users/smenon/240725_MicroC/Fastqs_CombinedLanes/Merged_TechReps
-MICROC_CODE_DIR=/gladstone/corces/lab/users/smenon/MicroC/
+FASTQ_DIR=${MICROC_RUN_DIR}/Fastqs_CombinedLanes/Merged_TechReps
+MICROC_CODE_DIR=${LAB_DIR}/MicroC/
 
 #Set the names of the libraries that we are going to do QC and alignment on
 
@@ -43,6 +48,6 @@ else
    FILE=${SAMPLE}_mapped.pairs.gz
 fi
 
-/gladstone/corces/lab/users/smenon/Public_Software/pairix/bin/pairix $FILE
+${SOFTWARE_DIR}/pairix/bin/pairix $FILE
 cooler cload pairix -p $TH $GENOMES/hg38/fasta/default/hg38.chrom.sizes:1000 $FILE ${SAMPLE}_matrix_1kb.cool
 cooler zoomify --balance -p $TH ${SAMPLE}_matrix_1kb.cool

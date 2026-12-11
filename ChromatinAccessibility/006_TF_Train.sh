@@ -9,6 +9,11 @@
 #$ -l h_rt=48:00:00   # job requires up to 24 hours of runtime
 #$ -t 1-13           # array job with 10 tasks (remove first '#)
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+## Schedulers copy job scripts to a spool dir, so set PDM_REPO when submitting (qsub -v PDM_REPO=... / sbatch --export=ALL).
+PDM_REPO="${PDM_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+source "$PDM_REPO/config/paths.env"
+
 module load CBI miniconda3/23.5.2-0-py311
 module load samtools
 
@@ -17,17 +22,17 @@ trap 'conda deactivate' EXIT
 module load cuda/11.0
 export CUDA_VISIBLE_DEVICES=$SGE_GPU
 
-#readarray -t SAMPLES < /gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/featureCounts_ATAC/merged_types.txt
+#readarray -t SAMPLES < ${PDM_ROOT}/featureCounts_ATAC/merged_types.txt
 SAMPLES=(Astrocytes DopaN Endothelial Excitatory LAMP5 Microglia Oligodendrocyte OPC PVALB SST Striatopallidal_MSNs VIP Striatonigral_MSNs)
 #SAMPLES=(Striatopallidal_MSNs)
 SAMPLE="${SAMPLES[$SGE_TASK_ID -1]}"
 
-dir=/wynton/home/corces/smenon/CBP/chrombpnet/data/downloads
-GENOME=/gladstone/corces/lab/users/smenon/opt/refdata-cellranger-arc-GRCh38-2020-A-2.0.0/fasta/genome.fa
+dir=${CHROMBPNET_DATA}/downloads
+GENOME=${GENOME_FASTA}
 OUTPUT_PREFIX=${SAMPLE}_2
 PEAKS=${SAMPLE}_peak_set_2.bed
 CHROM_SIZES=$PWD/sizes.genome
-CHR_FOLD_PATH=/wynton/home/corces/smenon/CBP/chrombpnet/data/splits/fold_0.json
+CHR_FOLD_PATH=${CHROMBPNET_DATA}/splits/fold_0.json
 BLACKLIST_REGIONS=${dir}/blacklist.bed.gz
 FRAGS=nd_${SAMPLE}_merge.sort.bam
 
@@ -58,7 +63,7 @@ chrombpnet pipeline \
         -p $PEAKS  \
         -n ${OUTPUT_PREFIX}_negatives.bed  \
         -fl $CHR_FOLD_PATH \
-        -b /gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/nd_training_set/training_data/bias_models/${OUTPUT_PREFIX}_bias.h5 \
+        -b ${PDM_ROOT}/nd_training_set/training_data/bias_models/${OUTPUT_PREFIX}_bias.h5 \
         -o chrombpnet_model_fold0/ \
         -fp $OUTPUT_PREFIX
 

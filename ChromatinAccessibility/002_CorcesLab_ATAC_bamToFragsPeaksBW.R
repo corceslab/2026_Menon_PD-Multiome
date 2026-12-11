@@ -14,6 +14,13 @@
 #
 ################################################################################################################
 #Global Variables
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 norm_depth <- 10000000
 ################################################################################################################
 ## Load dependencies
@@ -307,7 +314,7 @@ option_list <- list(
   make_option(c("--callPeaks"), action="store_true", type="logical", default=FALSE),
   make_option(c("--singleEnd"), action="store_true", type="logical", default=FALSE),
   make_option(c("--normBW"), action="store", type="integer", default=0),
-  make_option(c("--normfile"), action="store", type="character", default="/wynton/group/corces/shared/genomes/hg38/hg38_TSS_plusMinus250bp.txt")
+  make_option(c("--normfile"), action="store", type="character", default=paste0(WYNTON_HG38_DIR, "/hg38_TSS_plusMinus250bp.txt"))
 
 )
 

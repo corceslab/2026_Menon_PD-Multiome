@@ -14,6 +14,11 @@
 #$ -pe smp 6
 
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+## Schedulers copy job scripts to a spool dir, so set PDM_REPO when submitting (qsub -v PDM_REPO=... / sbatch --export=ALL).
+PDM_REPO="${PDM_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+source "$PDM_REPO/config/paths.env"
+
 module load miniconda3
 conda activate tensorqtl
 
@@ -62,7 +67,7 @@ else
     
     # Run the TensorQTL command
     python -m tensorqtl \
-        /gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/WGS/Genotype/Ancestry_PCs/BANNER.PASS.ID \
+        ${PDM_ROOT}/WGS/Genotype/Ancestry_PCs/BANNER.PASS.ID \
         ${CELLTYPE}.bed.gz \
         $RESULTS_FILE \
         --covariates ${COV_NUM}_${CELLTYPE}_cov.tsv \

@@ -16,11 +16,16 @@
 #$ -e log
 
 # Load required module
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+## Schedulers copy job scripts to a spool dir, so set PDM_REPO when submitting (qsub -v PDM_REPO=... / sbatch --export=ALL).
+PDM_REPO="${PDM_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+source "$PDM_REPO/config/paths.env"
+
 module load htslib
 
 # Configuration
 celltype="Microglia"
-cd /gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Final_Objects/QTLs/caQTLs/${celltype}
+cd ${PDM_FINAL}/QTLs/caQTLs/${celltype}
 param_file="rasqual.${celltype}.missing.input.txt"
 Y="cell_type.counts.bin"
 K="cell_type.size_factors.bin"
@@ -86,7 +91,7 @@ for (( i=start_line; i<=end_line; i++ )); do
     
     # Run RASQUAL if VCF data exists
     if [[ -s "$vcf_temp" ]]; then
-        /gladstone/corces/lab/users/smenon/Public_Software/rasqual/bin/rasqual \
+        ${SOFTWARE_DIR}/rasqual/bin/rasqual \
             -y "$Y" \
             -k "$K" \
             -x "$X" \

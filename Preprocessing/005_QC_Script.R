@@ -1,6 +1,13 @@
 # Script that combines demuxlet results from the ATAC and GEX modality, creates Arrow files for ArchR, and BPCells matrices for Seurat downstream use
 # Updated Jan 2026
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+if (!exists("PDM_REPO")) {
+  .f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  PDM_REPO <- Sys.getenv("PDM_REPO", if (length(.f)) normalizePath(file.path(dirname(.f), "..")) else getwd())
+}
+source(file.path(PDM_REPO, "config", "load_config.R"))
+
 options(scipen=999)
 library(ArchR)
 library(Seurat)
@@ -10,18 +17,18 @@ library(BPCells)
 
 addArchRGenome("hg38")
 addArchRThreads(16)
-Sys.setenv(PATH=paste(Sys.getenv("PATH"), "/corces/home/smenon/p3.8.5/bin/", sep=":"))
+Sys.setenv(PATH=paste(Sys.getenv("PATH"), paste0(PY38_BIN, "/"), sep=":"))
 
-home_dir <- "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/"
+home_dir <- paste0(PDM_ROOT, "/")
 setwd(home_dir)
 
 ## Creating merged demuxlet dataframe
 GEX_demux <- data.frame()
-samples <- list.files("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/Outputs_All/")
+samples <- list.files(paste0(PDM_ROOT, "/Cellranger_Final/Outputs_All/"))
 pooled_samples <- samples[-(1:16)]
 for (sample in pooled_samples){
   print(sample)
-  best_dir <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Demuxlet_Final/Demuxlet_Outs_GEX/", sample)
+  best_dir <- paste0(PDM_ROOT, "/Demuxlet_Final/Demuxlet_Outs_GEX/", sample)
   best_file <- paste0(best_dir, "/demuxlet.best")
   best <- read.table(best_file, header = TRUE)
   rownames(best)<-paste0(sample,"#",best$BARCODE)
@@ -33,7 +40,7 @@ for (sample in pooled_samples){
 ATAC_demux <- data.frame()
 for (sample in pooled_samples){
   print(sample)
-  best_dir <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Demuxlet_Final/Demuxlet_Outs_ATAC/", sample)
+  best_dir <- paste0(PDM_ROOT, "/Demuxlet_Final/Demuxlet_Outs_ATAC/", sample)
   best_file <- paste0(best_dir, "/demuxlet.best")
   best <- read.table(best_file, header = TRUE)
   rownames(best)<-paste0(sample,"#",best$BARCODE)
@@ -106,7 +113,7 @@ write.table(dt, "Curated_Final/barcodes_singlets_demuxlet.txt", quote = F, row.n
 
 ## Save the CellRanger Stats since this is sometimes useful 
 run_stat <- data.frame()
-samples_all <- list.files("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/Outputs_All/")
+samples_all <- list.files(paste0(PDM_ROOT, "/Cellranger_Final/Outputs_All/"))
 for (i in samples_all){
   file_path <- paste0(home_dir, "Cellranger_Final/Outputs_All/", i, "/outs/summary.csv")
   df_temp <- read.table(file_path, header = T, sep = ',')
@@ -119,13 +126,13 @@ write.table(run_stat, file = "Curated_Final/QC/240208_CellRangerStats.csv",
 samples_over <- run_stat[run_stat$Estimated.number.of.cells == 20000,]$Sample.ID
 
 ## Create arrow files with out tile matrix and with 3.5 TSS filter
-samples <- list.files("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/Outputs_All/")
-fragments <- paste0("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/Outputs_All/", samples, "/outs/atac_fragments.tsv.gz")
+samples <- list.files(paste0(PDM_ROOT, "/Cellranger_Final/Outputs_All/"))
+fragments <- paste0(PDM_ROOT, "/Cellranger_Final/Outputs_All/", samples, "/outs/atac_fragments.tsv.gz")
 names(fragments) <- samples
-#setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/ArrowFiles_NoFilter")
+#setwd(paste0(PDM_ROOT, "/Cellranger_Final/ArrowFiles_NoFilter"))
 # Do not filter TSS or add any matrices
 #ArrowFiles <- createArrowFiles(fragments, minTSS = 0, addGeneScoreMat = F, addTileMat = F)
-arrowfiles <- list.files("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/ArrowFiles_NoFilter", 
+arrowfiles <- list.files(paste0(PDM_ROOT, "/Cellranger_Final/ArrowFiles_NoFilter"), 
                          full.names = T, pattern = ".arrow")
 proj1 <- ArchRProject(arrowfiles, copyArrows = F)
 proj2 <- proj1[proj1$cellNames %in% dt$Uniq_Barcode]
@@ -135,7 +142,7 @@ proj2 <- proj2[proj2$TSSEnrichment > 3.5]
 ## Remove SCDS doublets
 
 ## Remove the low quality cells from manual inspection of TSSvsFrags
-meta_qc <- read.csv("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/QC/231129_PD_Multiome_QC - Multiome QC.tsv", header = T, sep = '\t')
+meta_qc <- read.csv(paste0(PDM_ROOT, "/QC/231129_PD_Multiome_QC - Multiome QC.tsv"), header = T, sep = '\t')
 low_quality <- meta_qc[meta_qc$nFrags.cutoff > 1000,]$GEM
 #write.table(low_quality, file = "Curated_Final/QC/Low_Quality_Samples.txt", row.names = F, col.names = F, quote = F)
 #Edited the file to make sure the sample names match
@@ -146,7 +153,7 @@ low_quality <- read.table("Curated_Final/QC/Low_Quality_Samples.txt")
 cells_excluded <- proj2$cellNames[proj2$Sample %in% low_quality$V1 & proj2$nFrags < 3000]
 proj2 <- proj2[proj2$cellNames %ni% cells_excluded]
 barcodes <- proj2$cellNames
-setwd("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/QC/ArrowFiles_DemuxletFiltered")
+setwd(paste0(PDM_ROOT, "/Curated_Final/QC/ArrowFiles_DemuxletFiltered"))
 subProj <- subsetArchRProject(proj1, cells = barcodes, force = T, outputDirectory = "Demuxlet_Filtered")
 
 ## Run doublet scoring script
@@ -256,7 +263,7 @@ library(Seurat)
 library(BPCells)
 
 i = 1
-home_dir <- "/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/Cellbender_Seurat/"
+home_dir <- paste0(PDM_ROOT, "/Curated_Final/Cellbender_Seurat/")
 samples <- list.files(path = home_dir)
 samples <- gsub("_output_filtered_seurat.h5", "", samples)
 
@@ -344,7 +351,7 @@ metadata %>%
 # Mito % < 10
 
 atac_doublets <- read.csv("ATAC_doublets_fromArchR.txt", header = F)
-dt <- read.csv("/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/barcodes_singlets_demuxlet.txt", sep = ' ', header = T)
+dt <- read.csv(paste0(PDM_ROOT, "/Curated_Final/barcodes_singlets_demuxlet.txt"), sep = ' ', header = T)
 
 # SCDS Singlets
 
@@ -381,7 +388,7 @@ filtered_seurat <- SketchData(
 )
 DefaultAssay(filtered_seurat) <- "sketch"
 
-ref_symbol <- readRDS("/gladstone/corces/lab/users/smenon/PD_Multiome_2022_R_objects/ref_symbol.RDS")
+ref_symbol <- readRDS(paste0(LAB_DIR, "/archive/PD_Multiome_2022_R_objects/ref_symbol.RDS"))
 anchors <- FindTransferAnchors(reference = ref_symbol, query = filtred_seurat,  dims = 1:30, k.filter=NA)
 predictions <- TransferData(anchorset = anchors, refdata = ref_symbol$Subclass, dims = 1:30)
 filtered_seurat <- AddMetaData(filtered_seurat, predictions)

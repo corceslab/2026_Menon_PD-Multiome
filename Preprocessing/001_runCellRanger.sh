@@ -36,17 +36,22 @@
 
 
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+## Schedulers copy job scripts to a spool dir, so set PDM_REPO when submitting (qsub -v PDM_REPO=... / sbatch --export=ALL).
+PDM_REPO="${PDM_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+source "$PDM_REPO/config/paths.env"
+
 readarray -t SAMPLES < samples.txt
 readarray -t SAMPLES_N < samples_names.txt
 SAMPLE="${SAMPLES[$SGE_TASK_ID -1]}"
 SAMPLE_NAME="${SAMPLES_N[$SGE_TASK_ID -1]}"
 
-input="/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/CSV/"
-mdir="/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/Outputs_All/"
+input="${PDM_ROOT}/Cellranger_Final/CSV/"
+mdir="${PDM_ROOT}/Cellranger_Final/Outputs_All/"
 cd $mdir
 
 echo "$SAMPLE"
 cellranger-arc count --id=$SAMPLE_NAME \
-                       --reference=/gladstone/corces/lab/users/smenon/opt/refdata-cellranger-arc-GRCh38-2020-A-2.0.0 \
-                       --libraries=/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/CSV/${SAMPLE}.csv \
+                       --reference=${CELLRANGER_ARC_REF} \
+                       --libraries=${PDM_ROOT}/Cellranger_Final/CSV/${SAMPLE}.csv \
                        --jobmode=local --localcores=16 --localmem=120

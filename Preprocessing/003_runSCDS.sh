@@ -13,14 +13,19 @@
 #$ -tc 642
 #$ -r y               # if job crashes, it should be restarted
 
+## ---- project paths: every hard-coded path lives in config/paths.env (see README) ----
+## Schedulers copy job scripts to a spool dir, so set PDM_REPO when submitting (qsub -v PDM_REPO=... / sbatch --export=ALL).
+PDM_REPO="${PDM_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+source "$PDM_REPO/config/paths.env"
+
 readarray -t BARCODE_FILES < Cellbender_barcodes_file.txt
 readarray -t SAMPLES < all_samples.txt
 SAMPLE="${SAMPLES[$SGE_TASK_ID -1]}"
 BARCODE="${BARCODE_FILES[$SGE_TASK_ID -1]}"
-SCDS_OUTDIR=/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Curated_Final/QC/scds_filtered/${SAMPLE}
+SCDS_OUTDIR=${PDM_ROOT}/Curated_Final/QC/scds_filtered/${SAMPLE}
 mkdir $SCDS_OUTDIR
-COUNTS=/gladstone/corces/lab/users/smenon/2304_PDMultiome_Final/Cellranger_Final/Outputs_All/${SAMPLE}/outs/raw_feature_bc_matrix.h5
-singularity exec --bind /gladstone/corces/lab/users/smenon/ /gladstone/corces/lab/users/smenon/Demuxafy.sif scds.R -o $SCDS_OUTDIR -t $COUNTS -b $BARCODE
+COUNTS=${PDM_ROOT}/Cellranger_Final/Outputs_All/${SAMPLE}/outs/raw_feature_bc_matrix.h5
+singularity exec --bind ${LAB_DIR}/ ${DEMUXAFY_SIF} scds.R -o $SCDS_OUTDIR -t $COUNTS -b $BARCODE
 
 
 
